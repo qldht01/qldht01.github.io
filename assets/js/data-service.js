@@ -146,7 +146,7 @@ function getWeekDateISO(dayIndex) {
 
 const DataService = {
     _sbUrl: "https://rcqgsglpmwjfyybnasrs.supabase.co",
-    _sbKey: "sb_publishable_rVYqgBaHOaYQ8ZVzBtqcwQ_onaFYIup",
+    _sbKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjcWdzZ2xwbXdqZnl5Ym5hc3JzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzUzNTIsImV4cCI6MjExMjg1MTM1Mn0.ndyNtO3A3_rDFbSBCCAEC7v9o5F7FlEVYGWWq3AHZ50",
     _cache: {
         users: [],
         tasks: [],
