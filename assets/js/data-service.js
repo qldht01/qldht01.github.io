@@ -145,6 +145,8 @@ function getWeekDateISO(dayIndex) {
 }
 
 const DataService = {
+    _sbUrl: "https://rcqgsglpmwjfyybnasrs.supabase.co",
+    _sbKey: "rcqgsglpmwjfyybnasrs",
     _cache: {
         users: [],
         tasks: [],
@@ -158,11 +160,35 @@ const DataService = {
     init() { /* Giữ hàm rỗng để tương thích code cũ */ },
 
     async syncFromServer() {
-        const res = await fetch("/api/all", { cache: "no-store" });
-        if (!res.ok) throw new Error("Không kết nối được máy chủ LAN");
-        this._cache = await res.json();
-        return this._cache;
-    },
+    const res = await fetch(`${this._sbUrl}/rest/v1/kv_store?select=*`, {
+        headers: {
+            "apikey": this._sbKey,
+            "Authorization": `Bearer ${this._sbKey}`
+        },
+        cache: "no-store"
+    });
+    if (!res.ok) throw new Error("Không kết nối được cơ sở dữ liệu");
+    const rows = await res.json();
+    rows.forEach(r => {
+        if (r.key in this._cache) this._cache[r.key] = r.value;
+    });
+    return this._cache;
+},
+
+_push(key, value) {
+    this._cache[key] = value;
+    fetch(`${this._sbUrl}/rest/v1/kv_store`, {
+        method: "POST",
+        headers: {
+            "apikey": this._sbKey,
+            "Authorization": `Bearer ${this._sbKey}`,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates"
+        },
+        body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }),
+        keepalive: true
+    }).catch(err => console.error("Lỗi lưu dữ liệu:", err));
+},
 
     _push(key, value) {
         this._cache[key] = value;
