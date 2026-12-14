@@ -4,11 +4,6 @@ const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, "0.0.0.0", () => {
-    ensureDB();
-    console.log(`He thong dang chay tren cong: ${PORT}`);
-});
-
 const DATA_DIR = path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
@@ -82,8 +77,8 @@ app.post("/api/data/:key", (req, res) => {
     res.json({ ok: true });
 });
 
-// Lắng nghe trên 0.0.0.0 để mọi máy trong mạng LAN đều truy cập được
+// Lắng nghe trên 0.0.0.0 và dùng process.env.PORT cho Render (mặc định 3000 khi chạy cục bộ)
 app.listen(PORT, "0.0.0.0", () => {
     ensureDB();
-    console.log(`He thong dang chay tai: http://localhost:${PORT}`);
+    console.log(`He thong dang chay tren cong: ${PORT}`);
 });
