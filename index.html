@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,21 +8,61 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/theme.css">
-</head>
-<body class="login-bg min-h-screen flex flex-col justify-between text-slate-800">
+    <style>
+        /* Tự động thu gọn khoảng cách theo chiều cao màn hình để Cụm Logo/Chữ + Khung đăng nhập luôn vừa 1 màn hình */
+        .hero-title-fluid {
+            font-size: clamp(19px, 5.2vw, 28px);
+            line-height: 1.28;
+        }
+        @media (min-width: 1024px) {
+            .hero-title-fluid {
+                font-size: clamp(30px, 2.8vw, 40px);
+                line-height: 1.3;
+            }
+        }
 
-    <!-- Họa tiết Trống đồng chìm -->
-    <div id="login-drum-left" class="drum-watermark w-[780px] h-[780px] -left-56 -top-48"></div>
-    <div id="login-drum-right" class="drum-watermark w-[680px] h-[680px] -right-40 -bottom-44"></div>
+        /* Màn hình thấp (<= 760px: điện thoại phổ thông, laptop 1366x768) */
+        @media (max-height: 760px) {
+            .compact-header { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
+            .compact-main { padding-top: 0.65rem !important; padding-bottom: 1.25rem !important; }
+            .compact-grid { gap: 0.75rem !important; }
+            #login-brand-logos img { width: 2.5rem !important; height: 2.5rem !important; }
+            .compact-card-head { padding: 0.65rem 1.15rem !important; }
+            .compact-form { padding: 0.9rem 1.15rem !important; gap: 0.65rem !important; }
+            .compact-input { padding-top: 0.52rem !important; padding-bottom: 0.52rem !important; }
+            .compact-btn { padding-top: 0.65rem !important; padding-bottom: 0.65rem !important; }
+            .compact-notice { padding: 0.45rem 0.65rem !important; font-size: 10.5px !important; line-height: 1.3 !important; }
+        }
+
+        /* Màn hình rất ngắn (<= 660px: iPhone SE, điện thoại nhỏ có thanh địa chỉ cao) */
+        @media (max-height: 660px) {
+            .compact-sub-hide { display: none !important; }
+            .hero-title-fluid { font-size: clamp(17px, 4.6vw, 22px) !important; }
+            #login-brand-logos img { width: 2.15rem !important; height: 2.15rem !important; }
+            .compact-card-head { padding: 0.5rem 1rem !important; }
+            .compact-form { padding: 0.7rem 1rem !important; gap: 0.5rem !important; }
+            .compact-input { padding-top: 0.42rem !important; padding-bottom: 0.42rem !important; font-size: 13px !important; }
+            .compact-btn { padding-top: 0.55rem !important; padding-bottom: 0.55rem !important; }
+        }
+    </style>
+</head>
+<body class="login-bg min-h-[100dvh] flex flex-col justify-between text-slate-800 overflow-x-hidden">
+
+    <!-- Khung cố định khóa tràn ngang + lớp phủ đậm + họa tiết Trống đồng -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute inset-0 bg-[#081A38]/40"></div>
+        <div id="login-drum-left" class="drum-watermark w-[460px] h-[460px] sm:w-[780px] sm:h-[780px] -left-32 -top-28 sm:-left-56 sm:-top-48"></div>
+        <div id="login-drum-right" class="drum-watermark w-[420px] h-[420px] sm:w-[680px] sm:h-[680px] -right-28 -bottom-28 sm:-right-40 sm:-bottom-44"></div>
+    </div>
 
     <!-- Thanh tiêu đề đỏ cờ phía trên -->
-    <header class="cand-top-banner relative z-20 py-2.5 px-4 text-center text-white">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-amber-200">
-                <i class="fa-solid fa-star text-amber-300"></i>
+    <header class="cand-top-banner compact-header relative z-20 w-full py-2 px-3 sm:px-4 text-center text-white">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1 sm:gap-2">
+            <div class="flex items-center justify-center gap-1.5 text-[10.5px] sm:text-xs font-bold tracking-wide uppercase text-amber-200 leading-tight">
+                <i class="fa-solid fa-star text-amber-300 shrink-0"></i>
                 <span>ĐOÀN TNCS HỒ CHÍ MINH HỌC VIỆN AN NINH NHÂN DÂN (T01)</span>
             </div>
-            <div class="flex items-center gap-3 text-xs text-white/90 font-medium">
+            <div class="flex items-center justify-center gap-2.5 text-[10.5px] sm:text-xs text-white/90 font-medium shrink-0">
                 <span><i class="fa-regular fa-clock text-amber-300 mr-1"></i><span id="login-clock">00:00:00</span></span>
                 <span class="opacity-40">|</span>
                 <span><i class="fa-regular fa-calendar text-amber-300 mr-1"></i><span id="login-date">--/--/----</span></span>
@@ -30,28 +70,102 @@
         </div>
     </header>
 
-<!-- Nội dung chính -->
-    <main class="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-8 pb-24">
-        <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-            <!-- Cột trái: Nhận diện & Giới thiệu hệ thống -->
-            <div class="order-last lg:order-first lg:col-span-7 text-white space-y-4 sm:space-y-5 pr-0 lg:pr-4">
-                <div id="login-brand-logos" class="flex items-center gap-3.5 animate-float-slow"></div>
+    <!-- Nội dung chính: Tách 3 khối độc lập để Mobile xếp Logo+Chữ -> Đăng nhập -> 4 Thẻ; Desktop vẫn 2 cột chuẩn -->
+    <main class="compact-main relative z-10 w-full flex-1 flex items-start lg:items-center justify-center px-3.5 py-3 sm:p-6 lg:p-8">
+        <div class="compact-grid max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 lg:gap-x-10 lg:gap-y-6 items-center">
 
-                <div>
-                    <div class="inline-flex items-center gap-2 bg-white/10 border border-amber-300/40 rounded-full px-3.5 py-1 text-xs font-bold text-amber-300 uppercase tracking-wider mb-3">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Cổng điều hành tác nghiệp nội bộ
+            <!-- KHỐI 1: Cụm Logo + Tiêu đề (Luôn ở trên cùng trên điện thoại, cột trái trên máy tính) -->
+            <div class="lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:self-end text-white text-center lg:text-left space-y-2 lg:space-y-4 lg:pr-4">
+                <!-- Hàng Logo + Nhãn nội bộ (gom gọn cùng hàng trên mobile để tiết kiệm chiều cao) -->
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3.5 lg:flex-col lg:items-start lg:gap-3">
+                    <div id="login-brand-logos" class="flex items-center gap-2.5 sm:gap-3.5 animate-float-slow"></div>
+                    <div class="inline-flex items-center gap-1.5 bg-white/10 border border-amber-300/40 rounded-full px-3 py-1 text-[10px] sm:text-xs font-bold text-amber-300 uppercase tracking-wider">
+                        <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Cổng điều hành tác nghiệp nội bộ</span>
                     </div>
-                    <h1 class="text-2xl sm:text-3xl lg:text-[40px] font-black leading-[1.3] tracking-tight uppercase">
-                        <span class="block mt-3">HỆ THỐNG ĐIỀU HÀNH</span>
-                        <span class="block text-amber-300 mt-4">VĂN PHÒNG ĐOÀN</span>
+                </div>
+
+                <!-- Tiêu đề lớn & tên đơn vị -->
+                <div>
+                    <h1 class="hero-title-fluid font-black tracking-tight uppercase">
+                        <span class="block">HỆ THỐNG ĐIỀU HÀNH</span>
+                        <span class="block text-amber-300 mt-1 sm:mt-2">VĂN PHÒNG ĐOÀN</span>
                     </h1>
-                    <p class="text-sm sm:text-base text-blue-100/90 mt-2 font-medium">
+                    <p class="compact-sub-hide text-xs sm:text-sm lg:text-base text-blue-100/90 mt-1 sm:mt-2 font-medium">
                         Đoàn TNCS Hồ Chí Minh Học viện An ninh nhân dân
                     </p>
                 </div>
+            </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <!-- KHỐI 2: Thẻ Đăng nhập (Nằm ngay dưới Cụm Logo+Chữ trên điện thoại, chiếm cột phải trên máy tính) -->
+            <div class="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-center relative z-20 w-full max-w-md mx-auto lg:max-w-none">
+                <div class="glass-panel rounded-2xl sm:rounded-3xl shadow-2xl border border-white/40 overflow-hidden modal-box">
+                    <div class="compact-card-head bg-gradient-to-r from-[#8F0B1A] via-[#B41224] to-[#8F0B1A] px-5 py-3 sm:px-6 sm:py-4 text-white border-b-2 border-amber-400">
+                        <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide flex items-center gap-2">
+                            <i class="fa-solid fa-right-to-bracket text-amber-300 shrink-0"></i>
+                            <span>Đăng nhập hệ thống điều hành</span>
+                        </h2>
+                        <p class="compact-sub-hide text-[11px] sm:text-xs text-red-100 mt-0.5">Hệ thống tự động điều hướng theo phân quyền tài khoản</p>
+                    </div>
+
+                    <form id="login-form" onsubmit="handleLogin(event)" class="compact-form p-4 sm:p-6 flex flex-col gap-3 sm:gap-4">
+                        <div id="login-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-circle-exclamation shrink-0"></i>
+                            <span id="login-error-text"></span>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase mb-1">Tên đăng nhập</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </span>
+                                <input id="login-username" type="text" required autocomplete="username" placeholder="Nhập tên tài khoản..."
+                                       class="compact-input w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#005BAA] focus:border-[#005BAA] text-sm font-medium outline-none transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase mb-1">Mật khẩu</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-lock"></i>
+                                </span>
+                                <input id="login-password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..."
+                                       class="compact-input w-full pl-10 pr-11 py-2.5 sm:py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#005BAA] focus:border-[#005BAA] text-sm font-medium outline-none transition">
+                                <button type="button" onclick="togglePass()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                    <i id="pass-eye" class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs">
+                            <label class="inline-flex items-center gap-2 text-slate-600 font-medium cursor-pointer select-none">
+                                <input id="remember-username" type="checkbox" class="w-4 h-4 rounded border-slate-300 accent-[#005BAA]">
+                                <span>Ghi nhớ tài khoản</span>
+                            </label>
+                            <button type="button" onclick="UI.toast('Đồng chí vui lòng liên hệ Admin Văn phòng Đoàn để được cấp lại mật khẩu.', 'info')"
+                                    class="font-semibold text-[#005BAA] hover:underline">
+                                Quên mật khẩu?
+                            </button>
+                        </div>
+
+                        <button id="btn-login-submit" type="submit" class="compact-btn w-full py-3 sm:py-3.5 rounded-xl bg-gradient-to-r from-[#0A3D7A] to-[#005BAA] hover:from-[#082E5D] hover:to-[#00498A] text-white font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-blue-900/25 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+                            <span>Đăng nhập ngay</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+
+                        <div class="compact-notice bg-amber-50/80 border border-amber-200/80 rounded-xl p-2 sm:p-2.5 text-[11px] text-amber-900 flex items-start gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i>
+                            <span><strong>Quy định an toàn thông tin:</strong> Hệ thống phục vụ điều hành tác nghiệp nội bộ, nghiêm cấm đăng tải văn bản, tài liệu có đóng dấu độ Mật.</span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- KHỐI 3: 4 Thẻ giới thiệu tính năng (Xuống dưới cùng trên điện thoại, nằm dưới tiêu đề cột trái trên máy tính) -->
+            <div class="lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:self-start text-white lg:pr-4 mt-3 lg:mt-0">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="bg-white/10 border border-white/15 rounded-xl p-3.5 backdrop-blur-sm">
                         <div class="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase">
                             <i class="fa-solid fa-gauge-high"></i> Giám sát trực quan
@@ -87,75 +201,10 @@
                 </div>
             </div>
 
-            <!-- Cột phải: Thẻ Đăng nhập -->
-            <div class="lg:col-span-5 relative z-20">
-                <div class="glass-panel rounded-3xl shadow-2xl border border-white/40 overflow-hidden modal-box">
-                    <div class="bg-gradient-to-r from-[#8F0B1A] via-[#B41224] to-[#8F0B1A] px-6 py-4 text-white border-b-2 border-amber-400">
-                        <h2 class="text-base font-extrabold uppercase tracking-wide flex items-center gap-2">
-                            <i class="fa-solid fa-right-to-bracket text-amber-300"></i>
-                            Đăng nhập hệ thống điều hành
-                        </h2>
-                        <p class="text-xs text-red-100 mt-0.5">Hệ thống tự động điều hướng theo phân quyền tài khoản</p>
-                    </div>
-
-                    <form id="login-form" onsubmit="handleLogin(event)" class="p-6 sm:p-7 space-y-4">
-                        <div id="login-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-                            <i class="fa-solid fa-circle-exclamation"></i>
-                            <span id="login-error-text"></span>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Tên đăng nhập</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                                    <i class="fa-solid fa-user"></i>
-                                </span>
-                                <input id="login-username" type="text" required autocomplete="username" placeholder="Nhập tên tài khoản..."
-                                       class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#005BAA] focus:border-[#005BAA] text-sm font-medium outline-none transition">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Mật khẩu</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                                    <i class="fa-solid fa-lock"></i>
-                                </span>
-                                <input id="login-password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..."
-                                       class="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#005BAA] focus:border-[#005BAA] text-sm font-medium outline-none transition">
-                                <button type="button" onclick="togglePass()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
-                                    <i id="pass-eye" class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between text-xs pt-0.5">
-                            <label class="inline-flex items-center gap-2 text-slate-600 font-medium cursor-pointer select-none">
-                                <input id="remember-username" type="checkbox" class="w-4 h-4 rounded border-slate-300 accent-[#005BAA]">
-                                <span>Ghi nhớ tài khoản</span>
-                            </label>
-                            <button type="button" onclick="UI.toast('Đồng chí vui lòng liên hệ Admin Văn phòng Đoàn để được cấp lại mật khẩu.', 'info')"
-                                    class="font-semibold text-[#005BAA] hover:underline">
-                                Quên mật khẩu?
-                            </button>
-                        </div>
-
-                        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0A3D7A] to-[#005BAA] hover:from-[#082E5D] hover:to-[#00498A] text-white font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-blue-900/25 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
-                            <span>Đăng nhập ngay</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-
-                        <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 text-[11px] text-amber-900 flex items-start gap-2">
-                            <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5"></i>
-                            <span><strong>Quy định an toàn thông tin:</strong> Hệ thống phục vụ điều hành tác nghiệp nội bộ, nghiêm cấm đăng tải văn bản, tài liệu có đóng dấu độ Mật.</span>
-                        </div>
-                    </form>
-                </div>
-            </div>
         </div>
     </main>
 
-    <footer class="relative z-10 py-3 px-4 text-center text-xs text-blue-200/75 border-t border-white/10">
+    <footer class="relative z-10 w-full py-2.5 px-4 text-center text-[11px] sm:text-xs text-blue-200/75 border-t border-white/10">
         © 2026 Văn phòng Đoàn TNCS Hồ Chí Minh Học viện An ninh nhân dân (T01)
     </footer>
 
@@ -166,17 +215,27 @@
         document.getElementById("login-drum-left").innerHTML = UI.getBronzeDrumSVG();
         document.getElementById("login-drum-right").innerHTML = UI.getBronzeDrumSVG();
         document.getElementById("login-brand-logos").innerHTML =
-            UI.getLogoImageHTML("hocvien", "assets/images/", "w-16 h-16") +
-            UI.getLogoImageHTML("doan", "assets/images/", "w-16 h-16");
+            UI.getLogoImageHTML("hocvien", "assets/images/", "w-11 h-11 sm:w-14 sm:h-14 lg:w-16 lg:h-16") +
+            UI.getLogoImageHTML("doan", "assets/images/", "w-11 h-11 sm:w-14 sm:h-14 lg:w-16 lg:h-16");
         UI.startClock("login-clock", "login-date");
 
-        // Nếu đã đăng nhập hợp lệ -> tự động chuyển hướng vào đúng giao diện
-        const existing = AuthGuard.getSession();
+        // Tự động điền lại tên đăng nhập đã ghi nhớ (nếu có)
+        const savedUser = localStorage.getItem("t01_remember_user");
+        if (savedUser) {
+            document.getElementById("login-username").value = savedUser;
+            document.getElementById("remember-username").checked = true;
+        }
+
+        // Chờ đồng bộ dữ liệu xong mới kiểm tra phiên đăng nhập hợp lệ
         window.addEventListener("DOMContentLoaded", async () => {
-            await DataService.syncFromServer();
-            const existing = AuthGuard.getSession();
-            if (existing) {
-                window.location.href = AuthGuard.getHomeUrlForUser(existing, false);
+            try {
+                await DataService.syncFromServer();
+                const existing = AuthGuard.getSession();
+                if (existing) {
+                    window.location.href = AuthGuard.getHomeUrlForUser(existing, false);
+                }
+            } catch (err) {
+                console.error("Lỗi đồng bộ máy chủ:", err);
             }
         });
 
@@ -192,41 +251,50 @@
             }
         }
 
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
             const username = document.getElementById("login-username").value.trim();
             const password = document.getElementById("login-password").value;
             const errBox = document.getElementById("login-error");
             const errText = document.getElementById("login-error-text");
-
-            const user = DataService.findUser(username, password);
-            if (!user) {
-                errBox.classList.remove("hidden");
-                errText.textContent = "Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.";
-                return;
-            }
-            if (user.status !== "active") {
-                errBox.classList.remove("hidden");
-                errText.textContent = "Tài khoản này hiện đang bị khóa. Vui lòng liên hệ Admin Văn phòng Đoàn.";
-                return;
-            }
+            const submitBtn = document.getElementById("btn-login-submit");
 
             errBox.classList.add("hidden");
-            if (document.getElementById("remember-username")?.checked) {
-                localStorage.setItem("t01_remember_user", username);
-            } else {
-                localStorage.removeItem("t01_remember_user");
-            }
-            AuthGuard.setSession(user);
-            DataService.addLog(user.fullName, "Đăng nhập hệ thống", `Vai trò: ${user.role}`);
-            window.location.href = AuthGuard.getHomeUrlForUser(user, false);
-        }
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang kiểm tra...</span>`;
 
-        // Tự động điền lại tên đăng nhập đã ghi nhớ (nếu có)
-        const savedUser = localStorage.getItem("t01_remember_user");
-        if (savedUser) {
-            document.getElementById("login-username").value = savedUser;
-            document.getElementById("remember-username").checked = true;
+            try {
+                if (DataService.getUsers().length === 0) {
+                    await DataService.syncFromServer();
+                }
+
+                const user = DataService.findUser(username, password);
+                if (!user) {
+                    errBox.classList.remove("hidden");
+                    errText.textContent = "Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.";
+                    return;
+                }
+                if (user.status !== "active") {
+                    errBox.classList.remove("hidden");
+                    errText.textContent = "Tài khoản này hiện đang bị khóa. Vui lòng liên hệ Admin Văn phòng Đoàn.";
+                    return;
+                }
+
+                if (document.getElementById("remember-username")?.checked) {
+                    localStorage.setItem("t01_remember_user", username);
+                } else {
+                    localStorage.removeItem("t01_remember_user");
+                }
+                AuthGuard.setSession(user);
+                DataService.addLog(user.fullName, "Đăng nhập hệ thống", `Vai trò: ${user.role}`);
+                window.location.href = AuthGuard.getHomeUrlForUser(user, false);
+            } catch (err) {
+                errBox.classList.remove("hidden");
+                errText.textContent = "Không kết nối được máy chủ dữ liệu. Vui lòng thử lại sau vài giây.";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<span>Đăng nhập ngay</span><i class="fa-solid fa-arrow-right"></i>`;
+            }
         }
     </script>
 </body>
