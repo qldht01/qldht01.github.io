@@ -144,9 +144,9 @@ function getWeekDateISO(dayIndex) {
     return formatISO(m);
 }
 
+const API_BASE = "https://qldht01.onrender.com";
+
 const DataService = {
-    _sbUrl: "https://rcqgsglpmwjfyybnasrs.supabase.co",
-    _sbKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjcWdzZ2xwbXdqZnl5Ym5hc3JzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzUzNTIsImV4cCI6MjExMjg1MTM1Mn0.ndyNtO3A3_rDFbSBCCAEC7v9o5F7FlEVYGWWq3AHZ50",
     _cache: {
         users: [],
         tasks: [],
@@ -160,34 +160,20 @@ const DataService = {
     init() { /* Giữ hàm rỗng để tương thích code cũ */ },
 
     async syncFromServer() {
-        const res = await fetch(`${this._sbUrl}/rest/v1/kv_store?select=*`, {
-            headers: {
-                "apikey": this._sbKey,
-                "Authorization": `Bearer ${this._sbKey}`
-            },
-            cache: "no-store"
-        });
-        if (!res.ok) throw new Error("Không kết nối được cơ sở dữ liệu");
-        const rows = await res.json();
-        rows.forEach(r => {
-            if (r.key in this._cache) this._cache[r.key] = r.value;
-        });
+        const res = await fetch(`${API_BASE}/api/all`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Không kết nối được máy chủ Render");
+        this._cache = await res.json();
         return this._cache;
     },
 
     _push(key, value) {
         this._cache[key] = value;
-        fetch(`${this._sbUrl}/rest/v1/kv_store`, {
+        fetch(`${API_BASE}/api/data/${key}`, {
             method: "POST",
-            headers: {
-                "apikey": this._sbKey,
-                "Authorization": `Bearer ${this._sbKey}`,
-                "Content-Type": "application/json",
-                "Prefer": "resolution=merge-duplicates"
-            },
-            body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ value }),
             keepalive: true
-        }).catch(err => console.error("Lỗi lưu dữ liệu:", err));
+        }).catch(err => console.error("Lỗi lưu dữ liệu lên Render:", err));
     },
 
     getSubcommittees() { return SUBCOMMITTEES; },

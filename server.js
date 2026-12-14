@@ -3,12 +3,24 @@ const fs = require("fs");
 const path = require("path");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, "0.0.0.0", () => {
+    ensureDB();
+    console.log(`He thong dang chay tren cong: ${PORT}`);
+});
+
 const DATA_DIR = path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.static(__dirname)); // Phục vụ toàn bộ file HTML, CSS, JS, ảnh
+app.use((req, res, next) => {
+    res.header("Access-Control-Allow-Origin", "*");
+    res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Content-Type");
+    if (req.method === "OPTIONS") return res.sendStatus(200);
+    next();
+});
 
 // Dữ liệu sạch ban đầu (không còn dữ liệu giả định)
 const CLEAN_DB = {
