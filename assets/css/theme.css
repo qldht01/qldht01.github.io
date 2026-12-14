@@ -153,7 +153,7 @@ body {
 @media (max-width: 1024px) {
     .cand-sidebar {
         transform: translateX(-100%);
-        width: var(--sidebar-width) !important;
+        width: 240px !important;
     }
     .cand-sidebar.mobile-open {
         transform: translateX(0);
@@ -161,6 +161,18 @@ body {
     .main-wrapper,
     .main-wrapper.sidebar-collapsed {
         margin-left: 0 !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .schedule-grid th,
+    .schedule-grid td {
+        padding: 8px !important;
+        min-width: 155px !important;
+    }
+    .view-panel button,
+    .view-panel a {
+        min-height: 36px;
     }
 }
 
