@@ -146,7 +146,7 @@ function getWeekDateISO(dayIndex) {
 
 const DataService = {
     _sbUrl: "https://qerczcmormphhaaigcpi.supabase.co",
-    _sbKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFlcmN6Y21vcm1waGhhYWlnY3BpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyOTgwNzQsImV4cCI6MjExMjg3NDA3NH0.Ui62VD7lQDQ40L3ET1f-xm3RZgJvmQIL7EPcXCkqdRg",
+    _sbKey: "sb_publishable_Db-agTStsmIpGGWc-9rIjg_1TBo_Mtr",
     _cache: {
         users: [],
         tasks: [],
@@ -159,15 +159,25 @@ const DataService = {
 
     init() { /* Giữ hàm rỗng để tương thích code cũ */ },
 
+    _headers(extra = {}) {
+        const h = { "apikey": this._sbKey, ...extra };
+        // Chỉ gửi header Authorization khi dùng khóa Legacy JWT (bắt đầu bằng eyJ)
+        if (this._sbKey.startsWith("eyJ")) {
+            h["Authorization"] = `Bearer ${this._sbKey}`;
+        }
+        return h;
+    },
+
     async syncFromServer() {
         const res = await fetch(`${this._sbUrl}/rest/v1/kv_store?select=*`, {
-            headers: {
-                "apikey": this._sbKey,
-                "Authorization": `Bearer ${this._sbKey}`
-            },
+            headers: this._headers(),
             cache: "no-store"
         });
-        if (!res.ok) throw new Error("Không kết nối được cơ sở dữ liệu Supabase");
+        if (!res.ok) {
+            const detail = await res.text();
+            console.error(`Chi tiết lỗi Supabase (${res.status}):`, detail);
+            throw new Error(`Lỗi Supabase (${res.status}): ${detail}`);
+        }
         const rows = await res.json();
         rows.forEach(r => {
             if (r.key in this._cache) this._cache[r.key] = r.value;
@@ -175,22 +185,20 @@ const DataService = {
         return this._cache;
     },
 
-   _push(key, value) {
+    _push(key, value) {
         this._cache[key] = value;
         fetch(`${this._sbUrl}/rest/v1/kv_store?on_conflict=key`, {
             method: "POST",
-            headers: {
-                "apikey": this._sbKey,
-                "Authorization": `Bearer ${this._sbKey}`,
+            headers: this._headers({
                 "Content-Type": "application/json",
                 "Prefer": "resolution=merge-duplicates"
-            },
+            }),
             body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }),
             keepalive: true
         }).then(async res => {
             if (!res.ok) {
-                const errText = await res.text();
-                console.error(`Lỗi lưu "${key}" lên Supabase (${res.status}):`, errText);
+                const detail = await res.text();
+                console.error(`Lỗi lưu "${key}" lên Supabase (${res.status}):`, detail);
             }
         }).catch(err => console.error("Lỗi mạng khi lưu Supabase:", err));
     },
