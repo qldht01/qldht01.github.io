@@ -175,7 +175,7 @@ const DataService = {
         return this._cache;
     },
 
-    _push(key, value) {
+   _push(key, value) {
         this._cache[key] = value;
         fetch(`${this._sbUrl}/rest/v1/kv_store?on_conflict=key`, {
             method: "POST",
@@ -187,7 +187,12 @@ const DataService = {
             },
             body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }),
             keepalive: true
-        }).catch(err => console.error("Lỗi lưu dữ liệu lên Supabase:", err));
+        }).then(async res => {
+            if (!res.ok) {
+                const errText = await res.text();
+                console.error(`Lỗi lưu "${key}" lên Supabase (${res.status}):`, errText);
+            }
+        }).catch(err => console.error("Lỗi mạng khi lưu Supabase:", err));
     },
 
     getSubcommittees() { return SUBCOMMITTEES; },
