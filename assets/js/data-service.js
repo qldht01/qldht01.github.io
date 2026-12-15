@@ -144,9 +144,9 @@ function getWeekDateISO(dayIndex) {
     return formatISO(m);
 }
 
-const API_BASE = "https://qldht01.onrender.com";
-
 const DataService = {
+    _sbUrl: "https://qerczcmormphhaaigcpi.supabase.co",
+    _sbKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFlcmN6Y21vcm1waGhhYWlnY3BpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyOTgwNzQsImV4cCI6MjExMjg3NDA3NH0.Ui62VD7lQDQ40L3ET1f-xm3RZgJvmQIL7EPcXCkqdRg",
     _cache: {
         users: [],
         tasks: [],
@@ -160,20 +160,34 @@ const DataService = {
     init() { /* Giữ hàm rỗng để tương thích code cũ */ },
 
     async syncFromServer() {
-        const res = await fetch(`${API_BASE}/api/all`, { cache: "no-store" });
-        if (!res.ok) throw new Error("Không kết nối được máy chủ Render");
-        this._cache = await res.json();
+        const res = await fetch(`${this._sbUrl}/rest/v1/kv_store?select=*`, {
+            headers: {
+                "apikey": this._sbKey,
+                "Authorization": `Bearer ${this._sbKey}`
+            },
+            cache: "no-store"
+        });
+        if (!res.ok) throw new Error("Không kết nối được cơ sở dữ liệu Supabase");
+        const rows = await res.json();
+        rows.forEach(r => {
+            if (r.key in this._cache) this._cache[r.key] = r.value;
+        });
         return this._cache;
     },
 
     _push(key, value) {
         this._cache[key] = value;
-        fetch(`${API_BASE}/api/data/${key}`, {
+        fetch(`${this._sbUrl}/rest/v1/kv_store?on_conflict=key`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ value }),
+            headers: {
+                "apikey": this._sbKey,
+                "Authorization": `Bearer ${this._sbKey}`,
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates"
+            },
+            body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }),
             keepalive: true
-        }).catch(err => console.error("Lỗi lưu dữ liệu lên Render:", err));
+        }).catch(err => console.error("Lỗi lưu dữ liệu lên Supabase:", err));
     },
 
     getSubcommittees() { return SUBCOMMITTEES; },
