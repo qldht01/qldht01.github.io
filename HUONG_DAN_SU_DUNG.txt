@@ -12,25 +12,25 @@ HỆ THỐNG ĐIỀU HÀNH VĂN PHÒNG - ĐOÀN TNCS HỒ CHÍ MINH HỌC VIỆN
    - Admin Văn phòng:        admin      / 123  -> Vào admin.html (Full quyền)
    - Bí thư Đoàn Học viện:   bithu      / 123  -> Vào admin.html (Chế độ Chỉ đạo Bí thư)
    - Phó Bí thư Đoàn HV:     phobithu   / 123  -> Vào admin.html (Chế độ Chỉ đạo Phó Bí thư)
-   - Tiểu ban Tham mưu:      thammuu    / 123  -> Chỉ vào modules/tham-muu.html
-   - Tiểu ban Thi đua:       thidua     / 123  -> Chỉ vào modules/thi-dua.html
-   - Tiểu ban Tổ chức CB:    tochuc     / 123  -> Chỉ vào modules/to-chuc.html
-   - Tiểu ban Hậu cần:       haucan     / 123  -> Chỉ vào modules/hau-can.html
-   - Tiểu ban Cuộc thi:      cuocthi    / 123  -> Chỉ vào modules/cuoc-thi.html
-   - Tiểu ban Kỹ thuật:      kythuat    / 123  -> Chỉ vào modules/ky-thuat.html
+   - Bộ phận Tham mưu:      thammuu    / 123  -> Chỉ vào modules/tham-muu.html
+   - Bộ phận Thi đua:       thidua     / 123  -> Chỉ vào modules/thi-dua.html
+   - Bộ phận Tổ chức CB:    tochuc     / 123  -> Chỉ vào modules/to-chuc.html
+   - Bộ phận Hậu cần:       haucan     / 123  -> Chỉ vào modules/hau-can.html
+   - Bộ phận Cuộc thi:      cuocthi    / 123  -> Chỉ vào modules/cuoc-thi.html
+   - Bộ phận Kỹ thuật:      kythuat    / 123  -> Chỉ vào modules/ky-thuat.html
 
 3. CẤU TRÚC MÃ NGUỒN TÁCH FILE ĐỘC LẬP:
    - index.html              : Trang chủ đăng nhập chung
    - admin.html              : Trung tâm Điều hành dùng chung cho Admin, Bí thư, Phó Bí thư
-   - modules/tham-muu.html   : Giao diện độc lập Tiểu ban Tham mưu, tổng hợp
-   - modules/thi-dua.html    : Giao diện độc lập Tiểu ban Thi đua, khen thưởng
-   - modules/to-chuc.html    : Giao diện độc lập Tiểu ban Tổ chức cán bộ
-   - modules/hau-can.html    : Giao diện độc lập Tiểu ban Hậu cần
-   - modules/cuoc-thi.html   : Giao diện độc lập Tiểu ban Cuộc thi
-   - modules/ky-thuat.html   : Giao diện độc lập Tiểu ban Kỹ thuật
+   - modules/tham-muu.html   : Giao diện độc lập Bộ phận Tham mưu, tổng hợp
+   - modules/thi-dua.html    : Giao diện độc lập Bộ phận Thi đua, khen thưởng
+   - modules/to-chuc.html    : Giao diện độc lập Bộ phận Tổ chức cán bộ
+   - modules/hau-can.html    : Giao diện độc lập Bộ phận Hậu cần
+   - modules/cuoc-thi.html   : Giao diện độc lập Bộ phận Cuộc thi
+   - modules/ky-thuat.html   : Giao diện độc lập Bộ phận Kỹ thuật
    - assets/css/theme.css    : Hệ màu Đoàn - CAND & hiệu ứng chuyển cảnh
    - assets/js/data-service.js : Lớp dữ liệu tập trung (sau này nối Firebase/Supabase/Server tại đây)
    - assets/js/auth-guard.js : Khóa phân quyền, chặn tuyệt đối truy cập chéo mảng
    - assets/js/ui-effects.js : Hiệu ứng, Toast, Đồng hồ, Trống đồng SVG, Footer
    - assets/js/admin-app.js  : Logic trang Admin/Lãnh đạo
-   - assets/js/module-app.js : Logic lõi cho 06 Tiểu ban
+   - assets/js/module-app.js : Logic lõi cho 06 Bộ phận

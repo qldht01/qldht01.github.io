@@ -98,7 +98,7 @@
                     </button>
                     <h1 class="text-xs sm:text-sm lg:text-base font-black uppercase tracking-wider truncate flex items-center gap-2">
                         <span class="text-amber-300">✦</span>
-                        <span>HỆ THỐNG ĐIỀU HÀNH BAN VĂN PHÒNG ĐOÀN THANH NIÊN HỌC VIỆN</span>
+                        <span>HỆ THỐNG QUẢN LÝ, ĐIỀU HÀNH VĂN BẢN CÔNG TÁC THANH NIÊN</span>
                         <span class="text-amber-300 hidden sm:inline">✦</span>
                     </h1>
                 </div>
@@ -114,7 +114,7 @@
 
                     <!-- Chuông thông báo -->
                     <div class="relative">
-                        <button onclick="AdminApp.toggleNotificationsPanel()" class="relative p-2 rounded-lg bg-white/10 hover:bg-white/20 transition" title="Thông báo từ các Tiểu ban">
+                        <button onclick="AdminApp.toggleNotificationsPanel()" class="relative p-2 rounded-lg bg-white/10 hover:bg-white/20 transition" title="Thông báo từ các Bộ phận">
                             <i class="fa-solid fa-bell text-sm"></i>
                             <span id="header-notif-dot" class="hidden absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-300 ring-2 ring-[#9B0E1D]"></span>
                         </button>
@@ -144,7 +144,7 @@
                 </div>
                 <div>
                     <div id="leader-role-heading" class="text-xs font-black text-[#9B0E1D] uppercase tracking-wide">CHẾ ĐỘ CHỈ ĐẠO CHUYÊN MÔN</div>
-                    <div class="text-xs text-slate-600">Tác nghiệp nhanh: Giao nhiệm vụ Hỏa tốc, Phê duyệt báo cáo Tiểu ban và cập nhật Lịch công tác Lãnh đạo.</div>
+                    <div class="text-xs text-slate-600">Tác nghiệp nhanh: Giao nhiệm vụ Hỏa tốc, Phê duyệt báo cáo Bộ phận và cập nhật Lịch công tác Lãnh đạo.</div>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -177,7 +177,7 @@
                             </div>
                         </div>
                         <div class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500 font-medium flex items-center gap-1.5">
-                            <i class="fa-solid fa-layer-group text-[#005BAA]"></i> Tổng hợp từ các Tiểu ban chuyên môn
+                            <i class="fa-solid fa-layer-group text-[#005BAA]"></i> Tổng hợp từ các Bộ phận chuyên môn
                         </div>
                     </div>
 
@@ -234,7 +234,7 @@
                             <div>
                                 <h2 class="text-sm font-extrabold uppercase text-slate-800 flex items-center gap-2">
                                     <i class="fa-solid fa-chart-column text-[#005BAA]"></i>
-                                    Biểu đồ khối lượng & tiến độ các Tiểu ban
+                                    Biểu đồ khối lượng & tiến độ các Bộ phận
                                 </h2>
                                 <p class="text-xs text-slate-500 mt-0.5">So sánh trực quan số lượng hoàn thành, đang thực hiện và quá hạn</p>
                             </div>
@@ -256,7 +256,7 @@
                     </div>
                 </div>
 
-                <!-- Hàng Bảng Ưu tiên & Xếp hạng 06 Tiểu ban -->
+                <!-- Hàng Bảng Ưu tiên & Xếp hạng 06 Bộ phận -->
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
                     <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                         <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -272,7 +272,7 @@
                                     <tr>
                                         <th class="px-3.5 py-3 text-center w-10">STT</th>
                                         <th class="px-3.5 py-3">Nhiệm vụ & Bút phê chỉ đạo</th>
-                                        <th class="px-3.5 py-3 text-center">Tiểu ban</th>
+                                        <th class="px-3.5 py-3 text-center">Bộ phận</th>
                                         <th class="px-3.5 py-3 text-center">Thời hạn</th>
                                         <th class="px-3.5 py-3 text-center">Tiến độ</th>
                                         <th class="px-3.5 py-3 text-center">Thao tác</th>
@@ -287,7 +287,7 @@
                         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                             <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                                 <h3 class="text-sm font-extrabold uppercase text-slate-800">
-                                    <i class="fa-solid fa-ranking-star text-amber-500 mr-1.5"></i>Hiệu suất các Tiểu ban
+                                    <i class="fa-solid fa-ranking-star text-amber-500 mr-1.5"></i>Hiệu suất các Bộ phận
                                 </h3>
                                 <span class="text-[11px] text-slate-400">Bấm để lọc</span>
                             </div>
@@ -327,7 +327,7 @@
                             <i class="fa-solid fa-calendar-week text-amber-300"></i>
                             Lịch tuần tổng hợp toàn Đoàn & Lãnh đạo
                         </h2>
-                        <p class="text-xs text-blue-100 mt-1">Hiển thị đồng bộ lịch công tác của Bí thư, Phó Bí thư, Ban Thường vụ và các Tiểu ban (tự động cảnh báo lịch trùng).</p>
+                        <p class="text-xs text-blue-100 mt-1">Hiển thị đồng bộ lịch công tác của Bí thư, Phó Bí thư, Ban Thường vụ và các Bộ phận (tự động cảnh báo lịch trùng).</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="window.print()" class="bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold px-3.5 py-2 rounded-xl transition">
@@ -378,16 +378,16 @@
                     <div>
                         <h2 class="text-lg font-black uppercase tracking-wide flex items-center gap-2">
                             <i class="fa-solid fa-sitemap text-amber-300"></i>
-                            Giám sát, kiểm tra & đôn đốc các Tiểu ban
+                            Giám sát, kiểm tra & đôn đốc các Bộ phận
                         </h2>
-                        <p class="text-xs text-blue-100 mt-1">Theo dõi tổng thể tại đây hoặc truy cập trực tiếp vào từng file giao diện Tiểu ban chuyên môn.</p>
+                        <p class="text-xs text-blue-100 mt-1">Theo dõi tổng thể tại đây hoặc truy cập trực tiếp vào từng file giao diện Bộ phận chuyên môn.</p>
                     </div>
                     <button onclick="AdminApp.openTaskModal('Thường')" class="bg-amber-400 hover:bg-amber-300 text-red-950 text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition">
                         <i class="fa-solid fa-circle-plus mr-1.5"></i>Giao nhiệm vụ mới
                     </button>
                 </div>
 
-                <!-- Lưới 6 Thẻ Tiểu ban kết nối thẳng vào modules/*.html -->
+                <!-- Lưới 6 Thẻ Bộ phận kết nối thẳng vào modules/*.html -->
                 <div id="committees-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
                 <!-- Thanh lọc & Bảng tất cả nhiệm vụ -->
@@ -427,7 +427,7 @@
                                 <tr>
                                     <th class="px-3.5 py-3 text-center w-10">STT</th>
                                     <th class="px-3.5 py-3">Tên nhiệm vụ & Nội dung</th>
-                                    <th class="px-3.5 py-3">Tiểu ban</th>
+                                    <th class="px-3.5 py-3">Bộ phận</th>
                                     <th class="px-3.5 py-3 text-center">Hạn hoàn thành</th>
                                     <th class="px-3.5 py-3 text-center">Tiến độ</th>
                                     <th class="px-3.5 py-3 text-center">Trạng thái</th>
@@ -447,7 +447,7 @@
                 <div class="section-hero-blue rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-black uppercase tracking-wide">ĐƠN VỊ & TÀI KHOẢN</h2>
-                        <p class="text-xs text-blue-100 mt-1">Quản lý các Tiểu ban trực thuộc, cấp tài khoản, phân quyền truy cập và sao lưu dữ liệu.</p>
+                        <p class="text-xs text-blue-100 mt-1">Quản lý các Bộ phận trực thuộc, cấp tài khoản, phân quyền truy cập và sao lưu dữ liệu.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="AdminApp.exportBackupJSON()" class="bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold px-3.5 py-2 rounded-xl transition">
@@ -468,10 +468,10 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="font-extrabold text-sm">Đơn vị / Tiểu ban</span>
+                                    <span class="font-extrabold text-sm">Đơn vị / Bộ phận</span>
                                     <span id="count-units-tab" class="text-xs font-black px-2 py-0.5 rounded-full bg-black/15">6</span>
                                 </div>
-                                <div class="text-xs opacity-80 mt-0.5">Tiểu ban chuyên môn trực thuộc</div>
+                                <div class="text-xs opacity-80 mt-0.5">Bộ phận chuyên môn trực thuộc</div>
                             </div>
                         </div>
                     </button>
@@ -492,14 +492,14 @@
                     </button>
                 </div>
 
-                <!-- Panel Danh sách Đơn vị / Tiểu ban -->
+                <!-- Panel Danh sách Đơn vị / Bộ phận -->
                 <div id="panel-units-list" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead class="bg-[#0A3370] text-white text-xs uppercase font-bold">
                                 <tr>
                                     <th class="px-4 py-3 text-center w-12">STT</th>
-                                    <th class="px-4 py-3">Tên Tiểu ban & Đường dẫn file</th>
+                                    <th class="px-4 py-3">Tên Bộ phận & Đường dẫn file</th>
                                     <th class="px-4 py-3">Cán bộ phụ trách</th>
                                     <th class="px-4 py-3 text-center">Tài khoản được cấp</th>
                                     <th class="px-4 py-3 text-center">Liên kết</th>
@@ -518,7 +518,7 @@
                                 <div class="w-9 h-9 rounded-xl bg-[#005BAA] text-white flex items-center justify-center"><i class="fa-solid fa-users-gear"></i></div>
                                 <div>
                                     <div class="font-extrabold text-sm text-slate-800">Danh sách tài khoản điều hành & chuyên môn</div>
-                                    <div class="text-[11px] text-slate-500">Mỗi tài khoản Tiểu ban chỉ thao tác độc lập trong mảng được phân</div>
+                                    <div class="text-[11px] text-slate-500">Mỗi tài khoản Bộ phận chỉ thao tác độc lập trong mảng được phân</div>
                                 </div>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
@@ -610,7 +610,7 @@
     <div id="modal-task" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
         <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-[#0A3370] to-[#005BAA] px-5 py-4 text-white flex justify-between items-center">
-                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-circle-plus mr-2 text-amber-300"></i>Giao nhiệm vụ mới cho Tiểu ban</h3>
+                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-circle-plus mr-2 text-amber-300"></i>Giao nhiệm vụ mới cho Bộ phận</h3>
                 <button onclick="AdminApp.closeTaskModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form id="form-task" onsubmit="AdminApp.handleSaveTask(event)" class="p-5 space-y-4">
@@ -624,7 +624,7 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tiểu ban phụ trách <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Bộ phận phụ trách <span class="text-rose-500">*</span></label>
                         <select id="task-committee" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#005BAA] outline-none"></select>
                     </div>
                     <div>
@@ -663,7 +663,7 @@
                 </div>
 
                 <div>
-                    <div class="text-xs font-extrabold uppercase text-slate-700 mb-1.5"><i class="fa-solid fa-paperclip text-emerald-600 mr-1"></i>Báo cáo & Minh chứng từ Tiểu ban</div>
+                    <div class="text-xs font-extrabold uppercase text-slate-700 mb-1.5"><i class="fa-solid fa-paperclip text-emerald-600 mr-1"></i>Báo cáo & Minh chứng từ Bộ phận</div>
                     <div id="dir-evidence-box" class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/70"></div>
                 </div>
 
@@ -676,7 +676,7 @@
 
                 <form onsubmit="AdminApp.handleSaveDirective(event)" class="pt-3 border-t border-slate-200 space-y-2.5">
                     <label class="block text-xs font-bold text-slate-700 uppercase">Nhập nội dung bút phê / chỉ đạo mới</label>
-                    <textarea id="dir-input-text" rows="2" required placeholder="VD: Đề nghị phối hợp thêm Tiểu ban Kỹ thuật hoàn thiện trước 16h00..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-[#9B0E1D] outline-none"></textarea>
+                    <textarea id="dir-input-text" rows="2" required placeholder="VD: Đề nghị phối hợp thêm Bộ phận Kỹ thuật hoàn thiện trước 16h00..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-[#9B0E1D] outline-none"></textarea>
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="AdminApp.closeDirectiveModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-xs font-bold">Đóng</button>
                         <button type="submit" class="px-4 py-2 rounded-xl bg-[#9B0E1D] hover:bg-[#7A0815] text-white text-xs font-extrabold shadow">Gửi bút phê chỉ đạo</button>
@@ -732,7 +732,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Thành phần tham dự</label>
-                    <input id="sch-participants" type="text" placeholder="Các tiểu ban, đơn vị phối hợp..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    <input id="sch-participants" type="text" placeholder="Các bộ phận, đơn vị phối hợp..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Ghi chú chuẩn bị</label>
@@ -774,7 +774,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Chức vụ / Cấp bậc</label>
-                        <input id="acc-ranktitle" type="text" placeholder="Thành viên Tiểu ban..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                        <input id="acc-ranktitle" type="text" placeholder="Thành viên Bộ phận..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Email nội bộ</label>
@@ -784,14 +784,14 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nhóm quyền truy cập <span class="text-rose-500">*</span></label>
                     <select id="acc-role" onchange="AdminApp.handleRoleSelectChange()" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
-                        <option value="module">Cán bộ Tiểu ban (Chỉ thao tác mảng được phân)</option>
+                        <option value="module">Cán bộ Bộ phận (Chỉ thao tác mảng được phân)</option>
                         <option value="bithu">Bí thư Đoàn Học viện (Điều hành & Chỉ đạo)</option>
                         <option value="phobithu">Phó Bí thư Đoàn Học viện (Điều hành & Chỉ đạo)</option>
                         <option value="admin">Admin Văn phòng (Quản trị toàn hệ thống)</option>
                     </select>
                 </div>
                 <div id="acc-committee-wrap">
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Gắn vào Tiểu ban chuyên môn <span class="text-rose-500">*</span></label>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Gắn vào Bộ phận chuyên môn <span class="text-rose-500">*</span></label>
                     <select id="acc-committee" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs"></select>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">

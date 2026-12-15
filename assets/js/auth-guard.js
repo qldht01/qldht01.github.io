@@ -85,7 +85,7 @@ const AuthGuard = {
     },
 
     /**
-     * Bảo vệ từng trang Tiểu ban (modules/*.html)
+     * Bảo vệ từng trang Bộ phận (modules/*.html)
      * Chặn tuyệt đối tài khoản mảng A mở URL của mảng B.
      */
     requireModulePage(expectedCommitteeId) {

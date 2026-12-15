@@ -63,17 +63,17 @@ const AdminApp = {
 
     populateCommitteeSelects() {
         const comms = DataService.getSubcommittees();
-        const opts = comms.map(c => `<option value="${c.id}">Tiểu ban ${c.name}</option>`).join("");
+        const opts = comms.map(c => `<option value="${c.id}">Bộ phận ${c.name}</option>`).join("");
 
         ["filter-committee", "task-committee", "acc-committee"].forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
             if (id === "filter-committee") {
-                el.innerHTML = `<option value="ALL">-- Tất cả 06 Tiểu ban --</option>` + opts;
+                el.innerHTML = `<option value="ALL">-- Tất cả 06 Bộ phận --</option>` + opts;
             } else if (id === "acc-committee") {
                 el.innerHTML = `<option value="">-- Không thuộc mảng riêng (Admin/Lãnh đạo) --</option>` + opts;
             } else {
-                el.innerHTML = `<option value="">-- Chọn Tiểu ban phụ trách --</option>` + opts;
+                el.innerHTML = `<option value="">-- Chọn Bộ phận phụ trách --</option>` + opts;
             }
         });
 
@@ -85,8 +85,8 @@ const AdminApp = {
                     <option value="phobithu">Lịch công tác Phó Bí thư Đoàn Học viện</option>
                     <option value="btv">Lịch chung Ban Thường vụ / Toàn Đoàn</option>
                 </optgroup>
-                <optgroup label="Lịch 06 Tiểu ban chuyên môn">
-                    ${comms.map(c => `<option value="${c.id}">Tiểu ban ${c.name}</option>`).join("")}
+                <optgroup label="Lịch 06 Bộ phận chuyên môn">
+                    ${comms.map(c => `<option value="${c.id}">Bộ phận ${c.name}</option>`).join("")}
                 </optgroup>`;
         }
     },
@@ -231,7 +231,7 @@ const AdminApp = {
             }).join("");
         }
 
-        // Bảng tiến độ 06 Tiểu ban (Cột phải)
+        // Bảng tiến độ 06 Bộ phận (Cột phải)
         const rankingBox = document.getElementById("dashboard-subcommittee-ranking");
         const stats = comms.map(c => {
             const ct = tasks.filter(t => t.committeeId === c.id);
@@ -263,7 +263,7 @@ const AdminApp = {
     renderCharts(tasks, comms, counts) {
         if (typeof Chart === "undefined") return;
 
-        // Bar Chart - 06 Tiểu ban
+        // Bar Chart - 06 Bộ phận
         const barCtx = document.getElementById("chart-subcommittees");
         if (barCtx) {
             const labels = comms.map(c => c.shortName);
@@ -336,7 +336,7 @@ const AdminApp = {
     },
 
     // =========================================================================
-    // 2. LỊCH TUẦN TỔNG HỢP (BÍ THƯ, PHÓ BÍ THƯ, BTV & 06 TIỂU BAN)
+    // 2. LỊCH TUẦN TỔNG HỢP (BÍ THƯ, PHÓ BÍ THƯ, BTV & 06 BỘ PHẬN)
     // =========================================================================
     getWeekRange(offsetWeeks) {
         const monday = getCurrentMonday();
@@ -544,7 +544,7 @@ const AdminApp = {
                                 <i class="fa-solid ${c.icon}"></i>
                             </div>
                             <div>
-                                <h4 class="font-extrabold text-slate-800 text-sm leading-tight">Tiểu ban ${c.name}</h4>
+                                <h4 class="font-extrabold text-slate-800 text-sm leading-tight">Bộ phận ${c.name}</h4>
                                 <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-user-tie mr-1"></i>${c.lead}</p>
                             </div>
                         </div>
@@ -691,7 +691,7 @@ const AdminApp = {
 
         this.closeTaskModal();
         this.refreshCurrentView();
-        UI.toast("Đã giao nhiệm vụ mới cho Tiểu ban thành công.", "success");
+        UI.toast("Đã giao nhiệm vụ mới cho Bộ phận thành công.", "success");
     },
 
     approveTask(taskId) {
@@ -708,7 +708,7 @@ const AdminApp = {
     },
 
     rejectTask(taskId) {
-        const reason = prompt("Nhập nội dung yêu cầu Tiểu ban bổ sung/hoàn thiện:");
+        const reason = prompt("Nhập nội dung yêu cầu Bộ phận bổ sung/hoàn thiện:");
         if (!reason || !reason.trim()) return;
         const tasks = DataService.getTasks();
         const task = tasks.find(t => t.id === taskId);
@@ -728,7 +728,7 @@ const AdminApp = {
         DataService.addLog(this.currentUser.fullName, "Trả lại yêu cầu bổ sung", `${task.title} - ${reason.trim()}`);
         this.closeDirectiveModal();
         this.refreshCurrentView();
-        UI.toast("Đã chuyển lại nhiệm vụ kèm yêu cầu bổ sung cho Tiểu ban.", "warning");
+        UI.toast("Đã chuyển lại nhiệm vụ kèm yêu cầu bổ sung cho Bộ phận.", "warning");
     },
 
     urgeTask(taskId) {
@@ -740,7 +740,7 @@ const AdminApp = {
         DataService.addNotification(task.committeeId, "urge", "Đôn đốc tiến độ nhiệm vụ", `${this.currentUser.fullName} đôn đốc đẩy nhanh tiến độ: "${task.title}"`, this.currentUser.fullName);
         DataService.addLog(this.currentUser.fullName, "Gửi đôn đốc", task.title);
         this.refreshCurrentView();
-        UI.toast(`Đã gửi tín hiệu đôn đốc tới Tiểu ban phụ trách!`, "warning");
+        UI.toast(`Đã gửi tín hiệu đôn đốc tới Bộ phận phụ trách!`, "warning");
     },
 
     deleteTask(taskId) {
@@ -761,13 +761,13 @@ const AdminApp = {
 
         document.getElementById("dir-task-title").textContent = task.title;
         document.getElementById("dir-task-meta").innerHTML = `
-            <span><i class="fa-solid ${comm?.icon} mr-1"></i>Tiểu ban ${comm?.name}</span> •
+            <span><i class="fa-solid ${comm?.icon} mr-1"></i>Bộ phận ${comm?.name}</span> •
             <span>Hạn: <strong>${UI.formatDateVN(task.deadline)}</strong></span> •
             <span>Tiến độ: <strong>${task.progress || 0}%</strong></span>`;
         document.getElementById("dir-task-desc").textContent = task.description || "Không có mô tả chi tiết.";
         document.getElementById("dir-evidence-box").innerHTML = task.evidenceNote
             ? `<div class="text-xs text-slate-700">${task.evidenceNote}</div>${task.evidenceLink ? `<a href="${task.evidenceLink}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-[#005BAA] hover:underline mt-1"><i class="fa-solid fa-link"></i> Mở liên kết minh chứng</a>` : ""}`
-            : `<span class="text-xs text-slate-400 italic">Tiểu ban chưa cập nhật báo cáo tiến độ / minh chứng.</span>`;
+            : `<span class="text-xs text-slate-400 italic">Bộ phận chưa cập nhật báo cáo tiến độ / minh chứng.</span>`;
 
         const actionBar = document.getElementById("dir-approve-actions");
         if (st === "Chờ duyệt") {
@@ -828,7 +828,7 @@ const AdminApp = {
 
         this.openDirectiveModal(task.id);
         this.refreshCurrentView();
-        UI.toast("Đã lưu bút phê chỉ đạo và thông báo tới Tiểu ban.", "success");
+        UI.toast("Đã lưu bút phê chỉ đạo và thông báo tới Bộ phận.", "success");
     },
 
     // =========================================================================
@@ -895,7 +895,7 @@ const AdminApp = {
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-lg flex items-center justify-center text-sm" style="background:${c.bgSoft}; color:${c.color}"><i class="fa-solid ${c.icon}"></i></span>
                         <div>
-                            <div class="font-bold text-slate-800 text-sm">Tiểu ban ${c.name}</div>
+                            <div class="font-bold text-slate-800 text-sm">Bộ phận ${c.name}</div>
                             <div class="text-[11px] text-slate-400">File giao diện: modules/${c.file}</div>
                         </div>
                     </div>
@@ -929,7 +929,7 @@ const AdminApp = {
         const tbody = document.getElementById("accounts-tbody");
         tbody.innerHTML = filtered.map(u => {
             const comm = u.committeeId ? DataService.getSubcommitteeById(u.committeeId) : null;
-            const scopeLabel = comm ? `Tiểu ban ${comm.name}` : "Toàn hệ thống (Điều hành)";
+            const scopeLabel = comm ? `Bộ phận ${comm.name}` : "Toàn hệ thống (Điều hành)";
             const isSelf = u.id === this.currentUser.id;
             return `
             <tr class="${isSelf ? 'bg-blue-50/40' : 'hover:bg-slate-50'} transition">
@@ -1220,7 +1220,7 @@ const AdminApp = {
                             username,
                             password: password || "123",
                             fullName,
-                            rankTitle: "Cán bộ Tiểu ban",
+                            rankTitle: "Cán bộ Bộ phận",
                             role: role || "module",
                             committeeId: committeeId || null,
                             status: "active",
@@ -1268,7 +1268,7 @@ const AdminApp = {
             const list = DataService.getNotifications().filter(n => n.targetCommitteeId === "admin");
             const body = document.getElementById("notif-list-body");
             body.innerHTML = list.length === 0
-                ? `<div class="p-6 text-center text-xs text-slate-400">Chưa có thông báo mới từ các Tiểu ban.</div>`
+                ? `<div class="p-6 text-center text-xs text-slate-400">Chưa có thông báo mới từ các Bộ phận.</div>`
                 : list.slice(0, 10).map(n => `
                     <div class="p-3 border-b border-slate-100 last:border-0 hover:bg-slate-50">
                         <div class="flex justify-between text-xs font-bold text-slate-800">

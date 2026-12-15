@@ -93,7 +93,7 @@ const UI = {
                         </div>
                         <div class="bg-white/10 border border-white/15 rounded-xl p-3.5 backdrop-blur-sm text-center">
                             <div class="text-sm font-extrabold text-white">HỆ THỐNG ĐIỀU HÀNH VĂN PHÒNG SỐ</div>
-                            <div class="text-xs text-blue-100 mt-1">Kết nối tập trung Lãnh đạo Đoàn & Tiểu ban chuyên môn</div>
+                            <div class="text-xs text-blue-100 mt-1">Kết nối tập trung Lãnh đạo Đoàn & Bộ phận chuyên môn</div>
                             <div class="mt-2 inline-flex items-center gap-1.5 text-[11px] bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-0.5 rounded-full">
                                 <i class="fa-solid fa-lock"></i> Không đăng tải văn bản có độ Mật
                             </div>
@@ -116,7 +116,7 @@ const UI = {
                                 <span class="w-2 h-2 rounded-full bg-sky-300 shrink-0"></span>
                                 <div>
                                     <div class="text-xs font-bold leading-tight">Phân quyền chặt chẽ</div>
-                                    <div class="text-[10px] text-blue-100">Độc lập dữ liệu từng Tiểu ban tác nghiệp</div>
+                                    <div class="text-[10px] text-blue-100">Độc lập dữ liệu từng Bộ phận tác nghiệp</div>
                                 </div>
                             </div>
                             <div class="bg-white/10 border border-white/15 rounded-lg px-3 py-1.5 flex items-center gap-2.5">

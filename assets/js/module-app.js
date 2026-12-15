@@ -1,8 +1,8 @@
 /* ==========================================================================
-   LÕI ĐIỀU HÀNH DÙNG CHUNG CHO 06 FILE TIỂU BAN CHUYÊN MÔN
+   LÕI ĐIỀU HÀNH DÙNG CHUNG CHO 06 FILE BỘ PHẬN CHUYÊN MÔN
    File: assets/js/module-app.js
    Quy tắc bảo mật:
-   - Tài khoản Tiểu ban nào CHỈ xem/thao tác nhiệm vụ của Tiểu ban đó.
+   - Tài khoản Bộ phận nào CHỈ xem/thao tác nhiệm vụ của Bộ phận đó.
    - Lịch tuần là Lịch chung: Xem được toàn bộ Lịch Lãnh đạo / BTV / Toàn Đoàn (chỉ đọc)
      để chủ động phối hợp, tránh trùng lịch; chỉ được thêm/xóa lịch của mảng mình.
    ========================================================================== */
@@ -43,8 +43,8 @@ const ModuleApp = {
         }
 
         const c = this.committee;
-        document.getElementById("module-badge-title").textContent = `TIỂU BAN ${c.name.toUpperCase()}`;
-        document.getElementById("module-hero-title").textContent = `TIỂU BAN ${c.name.toUpperCase()}`;
+        document.getElementById("module-badge-title").textContent = `BỘ PHẬN ${c.name.toUpperCase()}`;
+        document.getElementById("module-hero-title").textContent = `BỘ PHẬN ${c.name.toUpperCase()}`;
         document.getElementById("module-hero-desc").textContent = c.desc;
 
         const u = this.currentUser;
@@ -90,7 +90,7 @@ const ModuleApp = {
     },
 
     // =========================================================================
-    // 1. DASHBOARD RIÊNG CỦA TIỂU BAN (CHỈ LẤY DỮ LIỆU ĐÚNG MẢNG NÀY)
+    // 1. DASHBOARD RIÊNG CỦA BỘ PHẬN (CHỈ LẤY DỮ LIỆU ĐÚNG MẢNG NÀY)
     // =========================================================================
     renderDashboard() {
         const myTasks = DataService.getTasks().filter(t => t.committeeId === this.committeeId);
@@ -117,7 +117,7 @@ const ModuleApp = {
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
         document.getElementById("m-kpi-rate").textContent = `Hoàn thành ${pct}% nhiệm vụ được giao`;
 
-        // Biểu đồ Doughnut mini của Tiểu ban
+        // Biểu đồ Doughnut mini của Bộ phận
         if (typeof Chart !== "undefined") {
             const ctx = document.getElementById("module-status-chart");
             if (ctx) {
@@ -294,7 +294,7 @@ const ModuleApp = {
         DataService.addLog(this.currentUser.fullName, "Thêm đầu việc nội bộ mảng", title);
         this.closeMyTaskModal();
         this.renderDashboard();
-        UI.toast("Đã thêm nhiệm vụ mới vào danh sách của Tiểu ban.", "success");
+        UI.toast("Đã thêm nhiệm vụ mới vào danh sách của Bộ phận.", "success");
     },
 
     // =========================================================================
@@ -335,7 +335,7 @@ const ModuleApp = {
         const pills = [
             { id: "ALL", label: "Toàn bộ Lịch chung (Phối hợp)" },
             { id: "LEADERSHIP", label: "Lịch Bí thư, Phó Bí thư & BTV (Chỉ đọc)" },
-            { id: "MINE", label: `Lịch riêng Tiểu ban ${this.committee.shortName}` }
+            { id: "MINE", label: `Lịch riêng Bộ phận ${this.committee.shortName}` }
         ];
         document.getElementById("m-schedule-pills").innerHTML = pills.map(p => {
             const active = this.scheduleFilter === p.id;
@@ -432,11 +432,11 @@ const ModuleApp = {
         DataService.addLog(this.currentUser.fullName, "Đăng ký lịch tuần mảng", `${newItem.title} (${UI.formatDateVN(newItem.date)})`);
         this.closeMyScheduleModal();
         this.renderSharedSchedule();
-        UI.toast("Đã đăng ký lịch của Tiểu ban lên Lịch tuần chung!", "success");
+        UI.toast("Đã đăng ký lịch của Bộ phận lên Lịch tuần chung!", "success");
     },
 
     deleteMySchedule(id) {
-        if (!confirm("Đồng chí có chắc muốn xóa lịch hoạt động này của Tiểu ban?")) return;
+        if (!confirm("Đồng chí có chắc muốn xóa lịch hoạt động này của Bộ phận?")) return;
         const schedules = DataService.getSchedules().filter(s => s.id !== id);
         DataService.saveSchedules(schedules);
         this.renderSharedSchedule();
@@ -482,6 +482,6 @@ const ModuleApp = {
     markAllRead() {
         DataService.markNotificationsRead(this.committeeId);
         this.renderNotifBadge();
-        UI.toast("Đã đánh dấu đọc toàn bộ thông báo của Tiểu ban.", "info");
+        UI.toast("Đã đánh dấu đọc toàn bộ thông báo của Bộ phận.", "info");
     }
 };

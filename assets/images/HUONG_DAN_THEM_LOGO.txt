@@ -5,5 +5,5 @@ HƯỚNG DẪN CHÈN LOGO CHÍNH THỨC VÀO HỆ THỐNG
 1. logo-hoc-vien.png   -> Logo Học viện An ninh nhân dân
 2. logo-doan.png       -> Logo Đoàn TNCS Hồ Chí Minh
 
-Sau khi đặt đúng tên, tải lại trang (F5), toàn bộ Trang đăng nhập, giao diện Admin và 06 file Tiểu ban sẽ tự động hiển thị 02 logo thật.
+Sau khi đặt đúng tên, tải lại trang (F5), toàn bộ Trang đăng nhập, giao diện Admin và 06 file Bộ phận sẽ tự động hiển thị 02 logo thật.
 (Nếu chưa chèn ảnh, hệ thống sẽ tự động hiển thị huy hiệu dự phòng để không bị vỡ giao diện).
