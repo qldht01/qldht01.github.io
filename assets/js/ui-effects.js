@@ -77,12 +77,12 @@ const UI = {
                             <i class="fa-solid fa-shield-halved"></i> ĐƠN VỊ SỞ HỮU
                         </div>
                         <div class="font-extrabold text-sm md:text-base tracking-wide">ĐOÀN TNCS HỒ CHÍ MINH HỌC VIỆN AN NINH NHÂN DÂN</div>
-                        <p class="text-xs text-blue-100/90 mt-2 flex items-start gap-2">
-                            <i class="fa-solid fa-location-dot mt-0.5 text-amber-300"></i>
+                        <p class="text-[11px] tracking-tight text-blue-100/90 mt-2 flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-location-dot text-amber-300 shrink-0"></i>
                             <span>số 125 đường Trần Phú, phường Hà Đông, Thành phố Hà Nội</span>
                         </p>
-                        <p class="text-xs text-blue-100/90 mt-1.5 flex items-center gap-2">
-                            <i class="fa-solid fa-building-shield text-amber-300"></i>
+                        <p class="text-[11px] tracking-tight text-blue-100/90 mt-1.5 flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-building-shield text-amber-300 shrink-0"></i>
                             <span>Trung tâm Điều hành: Văn phòng Đoàn Thanh niên Học viện</span>
                         </p>
                     </div>
