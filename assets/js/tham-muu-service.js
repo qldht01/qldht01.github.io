@@ -165,7 +165,7 @@ const ThamMuuService = {
         if (file) {
             const uploaded = await this.uploadFile(file, created.id, 1);
             await this._recordVersion(created.id, 1, uploaded, versionNote, currentUser.fullName);
-            await this._patchDoc(created.id, {
+            const filePatch = {
                 has_file: true,
                 current_version: 1,
                 file_name: uploaded.file_name,
@@ -174,7 +174,9 @@ const ThamMuuService = {
                 file_size: uploaded.file_size,
                 storage_path: uploaded.storage_path,
                 updated_at: new Date().toISOString()
-            });
+            };
+            await this._patchDoc(created.id, filePatch);
+            Object.assign(created, filePatch);
         }
 
         DataService.addLog(
@@ -197,7 +199,6 @@ const ThamMuuService = {
             status: payload.status,
             folder_tag: payload.folder_tag || "",
             summary: payload.summary || "",
-            updated_by: currentUser.fullName,
             updated_at: new Date().toISOString(),
             ocr_text: payload.ocr_text !== undefined ? payload.ocr_text : (existingDoc.ocr_text || ""),
             updated_by: currentUser.fullName,

@@ -810,47 +810,76 @@ const ThamMuuApp = {
         btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu & tải tệp...`;
 
         try {
+            let savedDoc = null;
             if (this.editingDocId) {
                 const existing = this.docs.find(x => x.id === this.editingDocId);
                 await ThamMuuService.updateDocument(existing, payload, file, verNote, ModuleApp.currentUser);
+                savedDoc = existing;
             } else {
-                await ThamMuuService.createDocument(payload, file, ModuleApp.currentUser, verNote || "Bản tải lên đầu tiên");
+                savedDoc = await ThamMuuService.createDocument(payload, file, ModuleApp.currentUser, verNote || "Bản tải lên đầu tiên");
             }
 
-            // Tự động tạo các Nhiệm vụ tổng hợp từ những dòng OCR đã được tick chọn
+            // Tự động tạo các Nhiệm vụ tổng hợp từ những dòng OCR đã được tick chọn + đính kèm tệp gốc + bắn thông báo
             const selectedTasks = (this.ocrTasks || []).filter(t => t.checked && t.title && t.title.trim());
+            const commSummary = {};
             if (selectedTasks.length > 0) {
                 const tasks = DataService.getTasks();
+                const docUrl = savedDoc?.file_url || "";
+                const docName = savedDoc?.file_name || "";
+
                 selectedTasks.forEach((st, i) => {
                     const dl = st.deadline || payload.deadline || getTodayOffset(5);
+                    const targetComm = st.committeeId || "tham-muu";
+                    commSummary[targetComm] = (commSummary[targetComm] || 0) + 1;
+
                     tasks.unshift({
                         id: Date.now() + i,
                         title: `${payload.doc_code ? `[${payload.doc_code}] ` : ""}${st.title.trim()}`,
-                        description: `Trích xuất tự động bằng OCR từ văn bản: "${payload.title}".`,
-                        committeeId: st.committeeId || "tham-muu",
+                        description: `Trích xuất tự động từ văn bản: "${payload.title}".`,
+                        committeeId: targetComm,
                         deadline: dl,
                         status: "Đang thực hiện",
                         priority: DataService.getDaysRemaining(dl) <= 2 ? "Khẩn" : "Thường",
                         progress: 10,
-                        assignedBy: `${ModuleApp.currentUser.fullName} (OCR Tham mưu)`,
-                        evidenceNote: "",
-                        evidenceLink: "",
+                        assignedBy: `${ModuleApp.currentUser.fullName} (Tham mưu - Tổng hợp)`,
+                        evidenceNote: docName ? `Văn bản gốc đính kèm: ${docName}` : "",
+                        evidenceLink: docUrl,
                         directives: [],
                         urgedCount: 0
                     });
                 });
+
                 DataService.saveTasks(tasks);
-                DataService.addLog(ModuleApp.currentUser.fullName, `OCR tạo ${selectedTasks.length} đầu việc tổng hợp`, payload.title);
+
+                // Bắn 1 thông báo tổng hợp cho mỗi Bộ phận nhận việc
+                Object.entries(commSummary).forEach(([cid, count]) => {
+                    if (cid !== "tham-muu") {
+                        DataService.addNotification(
+                            cid,
+                            "info",
+                            "Nhiệm vụ mới từ Văn bản Tham mưu",
+                            `Bộ phận Tham mưu đã chuyển ${count} đầu việc từ văn bản "${payload.title}".${docUrl ? " (Có đính kèm tệp gốc)" : ""}`,
+                            ModuleApp.currentUser.fullName
+                        );
+                    }
+                });
+
+                DataService.addLog(ModuleApp.currentUser.fullName, `OCR tạo ${selectedTasks.length} đầu việc liên thông`, payload.title);
             }
 
             this.closeDocModal();
             await this.reload();
-            UI.toast(
-                selectedTasks.length > 0
-                    ? `Đã lưu hồ sơ và tự tạo ${selectedTasks.length} đầu việc tổng hợp vào bảng Nhiệm vụ!`
-                    : (file ? "Đã lưu hồ sơ & tệp lên kho lưu trữ thành công!" : "Đã lưu hồ sơ nhập thủ công thành công!"),
-                "success"
-            );
+
+            if (selectedTasks.length > 0) {
+                const detail = Object.entries(commSummary).map(([cid, cnt]) => {
+                    const c = DataService.getSubcommitteeById(cid);
+                    return `${c ? c.shortName : cid}: ${cnt}`;
+                }).join(", ");
+                UI.toast(`Đã lưu hồ sơ & giao ${selectedTasks.length} đầu việc (${detail})!`, "success");
+            } else {
+                UI.toast(file ? "Đã lưu hồ sơ & tệp lên kho lưu trữ thành công!" : "Đã lưu hồ sơ nhập thủ công thành công!", "success");
+            }
+            
         } catch (err) {
             console.error(err);
             UI.toast(err.message || "Có lỗi khi lưu hồ sơ!", "error");

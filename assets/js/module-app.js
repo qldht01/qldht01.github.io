@@ -527,7 +527,7 @@ const ModuleApp = {
             return;
         }
         if (!confirm("Đồng chí có chắc muốn xóa lịch hoạt động này của Bộ phận?")) return;
-        const schedules = DataService.getSchedules().filter(s => s.id !== id);
+        const schedules = DataService.getSchedules().filter(s => String(s.id) !== String(id));
         DataService.saveSchedules(schedules);
         this.renderSharedSchedule();
         UI.toast("Đã xóa lịch hoạt động.", "info");

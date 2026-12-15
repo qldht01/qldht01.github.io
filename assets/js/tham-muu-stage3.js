@@ -306,10 +306,10 @@ const ThamMuuStage3 = {
         const folderCount = new Set(activeDocs.map(d => (d.folder_tag || "").trim()).filter(Boolean)).size;
 
         const tabs = [
-            { id: "tham-muu", icon: "fa-file-signature", label: "1. Tham mưu (Đi)", count: activeDocs.filter(d => d.category === "tham-muu").length },
-            { id: "tong-hop", icon: "fa-layer-group", label: "2. Tổng hợp (Đến)", count: activeDocs.filter(d => d.category === "tong-hop").length },
-            { id: "aggregations", icon: "fa-table-cells", label: "3. Đợt tổng hợp & Đôn đốc", count: activeAggs },
-            { id: "folders", icon: "fa-folder-tree", label: "4. Túi hồ sơ & Biểu mẫu", count: folderCount },
+            { id: "tham-muu", icon: "fa-file-signature", label: "1. Tham mưu", count: activeDocs.filter(d => d.category === "tham-muu").length },
+            { id: "tong-hop", icon: "fa-layer-group", label: "2. Tổng hợp", count: activeDocs.filter(d => d.category === "tong-hop").length },
+            { id: "aggregations", icon: "fa-table-cells", label: "3. Đợt tổng hợp", count: activeAggs },
+            { id: "folders", icon: "fa-folder-tree", label: "4. Túi hồ sơ & Mẫu", count: folderCount },
             { id: "report", icon: "fa-file-word", label: "5. Báo cáo tự động", count: null },
             { id: "archive", icon: "fa-box-archive", label: "6. Toàn bộ kho", count: activeDocs.length },
             { id: "trash", icon: "fa-trash-arrow-up", label: "Thùng rác", count: trashDocs.length }
@@ -317,11 +317,12 @@ const ThamMuuStage3 = {
 
         const box = document.getElementById("tm-subtabs");
         if (!box) return;
+        box.className = "border-b border-slate-200 px-3 sm:px-4 pt-2.5 flex items-center gap-1 overflow-x-auto flex-nowrap bg-slate-50/70";
         box.innerHTML = tabs.map(t => {
             const active = ThamMuuApp.subTab === t.id;
             return `
             <button onclick="ThamMuuApp.switchSubTab('${t.id}')"
-                    class="px-3 py-2.5 text-xs font-extrabold rounded-t-xl border-b-2 transition flex items-center gap-1.5 ${active ? 'bg-white text-[#005BAA] border-[#005BAA]' : 'text-slate-500 border-transparent hover:text-slate-800 hover:bg-white/60'}">
+                    class="whitespace-nowrap shrink-0 px-3 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition flex items-center gap-1.5 ${active ? 'bg-white text-[#005BAA] border-[#005BAA]' : 'text-slate-500 border-transparent hover:text-slate-800 hover:bg-white/60'}">
                 <i class="fa-solid ${t.icon}"></i>
                 <span>${t.label}</span>
                 ${t.count !== null ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] ${active ? 'bg-blue-100 text-[#005BAA]' : 'bg-slate-200/80 text-slate-600'}">${t.count}</span>` : ""}
@@ -1330,25 +1331,25 @@ const ThamMuuStage3 = {
         const title = document.getElementById("tm-sc-title").value.trim();
         const date = document.getElementById("tm-sc-date").value;
         const session = document.getElementById("tm-sc-session").value;
-        const time = document.getElementById("tm-sc-time").value.trim() || "08:00";
-        const location = document.getElementById("tm-sc-loc").value.trim();
-        const host = document.getElementById("tm-sc-host").value.trim();
-        const committeeId = document.getElementById("tm-sc-comm").value;
+        const timeRange = document.getElementById("tm-sc-time").value.trim() || "08:00";
+        const location = document.getElementById("tm-sc-loc").value.trim() || "Văn phòng Đoàn";
+        const leadPerson = document.getElementById("tm-sc-host").value.trim() || ModuleApp.currentUser.fullName;
+        const category = document.getElementById("tm-sc-comm").value || "tham-muu";
+        const commObj = DataService.getSubcommitteeById(category);
 
         const schedules = DataService.getSchedules() || [];
-        schedules.unshift({
-            id: Date.now(),
+        schedules.push({
+            id: "sch-" + Date.now(),
+            title,
             date,
             session,
-            time,
-            title,
-            content: title,
+            timeRange,
             location,
-            host,
-            lead: host,
-            participants: host,
-            committeeId,
-            scope: "chung",
+            category,
+            ownerLabel: commObj ? commObj.name : "Tham mưu, tổng hợp",
+            leadPerson,
+            participants: "",
+            note: "Tạo từ Kho văn bản Tham mưu",
             createdBy: ModuleApp.currentUser.username,
             sourceDocId: this.scheduleDocId || null
         });
@@ -1370,6 +1371,15 @@ const ThamMuuStage3 = {
         const origSwitch = ThamMuuApp.switchSubTab.bind(ThamMuuApp);
         const origRenderTable = ThamMuuApp.renderTable.bind(ThamMuuApp);
         const origRenderViewerMeta = ThamMuuApp.renderViewerMeta.bind(ThamMuuApp);
+        
+        ThamMuuApp.renderViewerMeta = function (d, activeVer) {
+            origRenderViewerMeta(d, activeVer);
+            ThamMuuStage3.injectCalendarButtons();
+        };
+
+        ThamMuuApp.pushToTask = function (docId) {
+            ThamMuuStage3.openPushTaskModal(docId);
+        };
 
         ThamMuuApp.mount = async function () {
             await origMount();
@@ -1422,7 +1432,134 @@ const ThamMuuStage3 = {
             origRenderViewerMeta(d, activeVer);
             ThamMuuStage3.injectCalendarButtons();
         };
-    }
+    },
+
+    // Modal chọn Bộ phận khi bấm nút "Đẩy thành Nhiệm vụ" từ bảng văn bản
+    openPushTaskModal(docId) {
+        const d = ThamMuuApp.docs.find(x => x.id === docId);
+        if (!d) return;
+
+        if (!document.getElementById("tm-s3-modal-pushtask")) {
+            const m = document.createElement("div");
+            m.id = "tm-s3-modal-pushtask";
+            m.className = "hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3";
+            m.innerHTML = `
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
+                <div class="bg-emerald-700 px-5 py-3.5 text-white flex items-center justify-between">
+                    <h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-share-from-square text-amber-300"></i> Giao nhiệm vụ liên thông từ Văn bản</h3>
+                    <button type="button" onclick="document.getElementById('tm-s3-modal-pushtask').classList.add('hidden')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="ThamMuuStage3.handleConfirmPushTask(event)" class="p-4 sm:p-5 space-y-3">
+                    <input type="hidden" id="tm-pt-docid">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Tên nhiệm vụ *</label>
+                        <input id="tm-pt-title" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Chuyển tới Bộ phận chủ trì *</label>
+                            <select id="tm-pt-comm" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Hạn hoàn thành *</label>
+                            <input id="tm-pt-deadline" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 text-xs font-semibold text-[#005BAA] cursor-pointer">
+                        <input id="tm-pt-track-tm" type="checkbox" checked class="w-4 h-4 accent-[#005BAA]">
+                        <span>Đồng thời tạo 01 đầu việc "Theo dõi, đôn đốc tổng hợp" trên Dashboard Tham mưu</span>
+                    </label>
+                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="document.getElementById('tm-s3-modal-pushtask').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Hủy</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                            <i class="fa-solid fa-paper-plane mr-1"></i>Giao việc & Gửi thông báo
+                        </button>
+                    </div>
+                </form>
+            </div>`;
+            document.body.appendChild(m);
+        }
+
+        // Tự động đoán Bộ phận liên quan từ trích yếu & thẻ túi hồ sơ
+        let autoComm = "tham-muu";
+        const hay = `${d.title} ${d.folder_tag} ${d.summary}`;
+        if (typeof ThamMuuOCR !== "undefined") {
+            const hit = ThamMuuOCR.COMMITTEE_KEYWORDS.find(k => k.regex.test(hay));
+            if (hit) autoComm = hit.id;
+        }
+
+        document.getElementById("tm-pt-docid").value = d.id;
+        document.getElementById("tm-pt-title").value = `${d.doc_code ? `[${d.doc_code}] ` : ""}${d.title}`;
+        document.getElementById("tm-pt-deadline").value = d.deadline || getTodayOffset(5);
+        document.getElementById("tm-pt-comm").innerHTML = DataService.getSubcommittees().map(c =>
+            `<option value="${c.id}" ${c.id === autoComm ? "selected" : ""}>Bộ phận ${this.esc(c.shortName)}</option>`
+        ).join("");
+        document.getElementById("tm-pt-track-tm").checked = (autoComm !== "tham-muu");
+        document.getElementById("tm-s3-modal-pushtask").classList.remove("hidden");
+    },
+
+    handleConfirmPushTask(e) {
+        e.preventDefault();
+        const docId = document.getElementById("tm-pt-docid").value;
+        const d = ThamMuuApp.docs.find(x => x.id === docId);
+        if (!d) return;
+
+        const title = document.getElementById("tm-pt-title").value.trim();
+        const targetComm = document.getElementById("tm-pt-comm").value;
+        const deadline = document.getElementById("tm-pt-deadline").value;
+        const alsoTrackTM = document.getElementById("tm-pt-track-tm").checked;
+        const tasks = DataService.getTasks();
+        const priority = DataService.getDaysRemaining(deadline) <= 2 ? "Khẩn" : "Thường";
+
+        tasks.unshift({
+            id: Date.now(),
+            title,
+            description: d.summary || `Giao từ văn bản ${d.doc_type} (${d.issuer_or_receiver || "Văn phòng Đoàn"}).`,
+            committeeId: targetComm,
+            deadline,
+            status: "Đang thực hiện",
+            priority,
+            progress: 10,
+            assignedBy: `${ModuleApp.currentUser.fullName} (Tham mưu - Tổng hợp)`,
+            evidenceNote: d.has_file ? `Văn bản gốc v${d.current_version}: ${d.file_name}` : "",
+            evidenceLink: d.file_url || "",
+            directives: [],
+            urgedCount: 0
+        });
+
+        if (targetComm !== "tham-muu") {
+            const cObj = DataService.getSubcommitteeById(targetComm);
+            DataService.addNotification(
+                targetComm,
+                "info",
+                "Nhiệm vụ mới từ Văn bản Tham mưu",
+                `Tham mưu chuyển nhiệm vụ "${title}" (Hạn: ${UI.formatDateVN(deadline)}).${d.has_file ? " Có tệp PDF/Word gốc đính kèm." : ""}`,
+                ModuleApp.currentUser.fullName
+            );
+            if (alsoTrackTM) {
+                tasks.unshift({
+                    id: Date.now() + 1,
+                    title: `[Theo dõi tổng hợp] ${title}`,
+                    description: `Đôn đốc Bộ phận ${cObj ? cObj.shortName : targetComm} triển khai và tổng hợp báo cáo kết quả.`,
+                    committeeId: "tham-muu",
+                    deadline,
+                    status: "Đang thực hiện",
+                    priority,
+                    progress: 10,
+                    assignedBy: `${ModuleApp.currentUser.fullName} (Điều phối văn bản)`,
+                    evidenceNote: d.has_file ? `Văn bản gốc v${d.current_version}: ${d.file_name}` : "",
+                    evidenceLink: d.file_url || "",
+                    directives: [],
+                    urgedCount: 0
+                });
+            }
+        }
+
+        DataService.saveTasks(tasks);
+        DataService.addLog(ModuleApp.currentUser.fullName, "Giao việc liên thông từ văn bản", `${title} → ${targetComm}`);
+        document.getElementById("tm-s3-modal-pushtask").classList.add("hidden");
+        UI.toast("Đã giao nhiệm vụ liên thông (kèm tệp gốc) thành công!", "success");
+    },
 };
 
 ThamMuuStage3.installHooks();
