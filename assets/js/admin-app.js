@@ -8,7 +8,7 @@ const AdminApp = {
     currentTab: "dashboard",
     weekOffset: 0,
     scheduleFilter: "ALL",
-    accountSubTab: "accounts", // 'units' | 'accounts'
+    accountSubTab: "accounts",
     accountStatusFilter: "ALL",
     barChart: null,
     doughnutChart: null,
@@ -40,7 +40,6 @@ const AdminApp = {
         document.getElementById("sidebar-user-badge").innerHTML = AuthGuard.getRoleBadgeHTML(u.role);
         document.getElementById("sidebar-avatar-letter").textContent = u.fullName.trim().charAt(0).toUpperCase();
 
-        // Hiển thị thông báo quyền chuyên môn Lãnh đạo (Bí thư / Phó Bí thư)
         const leaderBanner = document.getElementById("leadership-specialty-bar");
         if (leaderBanner) {
             if (u.role === "bithu" || u.role === "phobithu") {
@@ -52,7 +51,6 @@ const AdminApp = {
             }
         }
 
-        // Prefill Profile Form
         const pName = document.getElementById("profile-fullname");
         const pTitle = document.getElementById("profile-ranktitle");
         const pEmail = document.getElementById("profile-email");
@@ -65,13 +63,11 @@ const AdminApp = {
         const comms = DataService.getSubcommittees();
         const opts = comms.map(c => `<option value="${c.id}">Bộ phận ${c.name}</option>`).join("");
 
-        ["filter-committee", "task-committee", "acc-committee"].forEach(id => {
+        ["filter-committee", "task-committee"].forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
             if (id === "filter-committee") {
-                el.innerHTML = `<option value="ALL">-- Tất cả 06 Bộ phận --</option>` + opts;
-            } else if (id === "acc-committee") {
-                el.innerHTML = `<option value="">-- Không thuộc mảng riêng (Admin/Lãnh đạo) --</option>` + opts;
+                el.innerHTML = `<option value="ALL">--  Tất cả Bộ phận --</option>` + opts;
             } else {
                 el.innerHTML = `<option value="">-- Chọn Bộ phận phụ trách --</option>` + opts;
             }
@@ -111,7 +107,6 @@ const AdminApp = {
             }
         }
 
-        // Đóng sidebar mobile nếu đang mở
         const sb = document.getElementById("app-sidebar");
         if (sb && sb.classList.contains("mobile-open")) {
             UI.toggleSidebarMobile();
@@ -167,14 +162,11 @@ const AdminApp = {
             badgePending.classList.toggle("hidden", pendingApprove === 0);
         }
 
-        // Lưu ý điều hành
         const noticeText = document.getElementById("dashboard-notice-text");
         if (noticeText) noticeText.textContent = DataService.getNotice();
 
-        // Biểu đồ Chart.js
         this.renderCharts(tasks, comms, { completed, inProgress, pendingApprove, overdue });
 
-        // Bảng Ưu tiên xử lý (Quá hạn, Chờ duyệt, Sắp đến hạn)
         const priorityTasks = tasks
             .filter(t => DataService.getComputedStatus(t) !== "Hoàn thành")
             .sort((a, b) => {
@@ -231,7 +223,6 @@ const AdminApp = {
             }).join("");
         }
 
-        // Bảng tiến độ 06 Bộ phận (Cột phải)
         const rankingBox = document.getElementById("dashboard-subcommittee-ranking");
         const stats = comms.map(c => {
             const ct = tasks.filter(t => t.committeeId === c.id);
@@ -263,7 +254,6 @@ const AdminApp = {
     renderCharts(tasks, comms, counts) {
         if (typeof Chart === "undefined") return;
 
-        // Bar Chart - 06 Bộ phận
         const barCtx = document.getElementById("chart-subcommittees");
         if (barCtx) {
             const labels = comms.map(c => c.shortName);
@@ -296,7 +286,6 @@ const AdminApp = {
             });
         }
 
-        // Doughnut Chart - Cơ cấu trạng thái
         const doughCtx = document.getElementById("chart-status-pie");
         if (doughCtx) {
             if (this.doughnutChart) this.doughnutChart.destroy();
@@ -336,7 +325,7 @@ const AdminApp = {
     },
 
     // =========================================================================
-    // 2. LỊCH TUẦN TỔNG HỢP (BÍ THƯ, PHÓ BÍ THƯ, BTV & 06 BỘ PHẬN)
+    // 2. LỊCH TUẦN TỔNG HỢP
     // =========================================================================
     getWeekRange(offsetWeeks) {
         const monday = getCurrentMonday();
@@ -372,7 +361,6 @@ const AdminApp = {
         const printSub = document.getElementById("print-week-subtitle");
         if (printSub) printSub.textContent = rangeLabel;
 
-        // Render Filter Pills
         const comms = DataService.getSubcommittees();
         const pills = [
             { id: "ALL", label: "Tất cả lịch chung" },
@@ -386,7 +374,6 @@ const AdminApp = {
             return `<button onclick="AdminApp.setScheduleFilter('${p.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition border ${active ? 'bg-[#005BAA] text-white border-[#005BAA] shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:text-[#005BAA]'}">${p.label}</button>`;
         }).join("");
 
-        // Lọc sự kiện trong tuần
         const allSchedules = DataService.getSchedules();
         const weekIsos = new Set(days.map(d => d.iso));
         const filtered = allSchedules.filter(s => {
@@ -396,7 +383,6 @@ const AdminApp = {
             return s.category === this.scheduleFilter;
         });
 
-        // Kiểm tra trùng khung giờ trong cùng ngày + buổi
         const conflictIds = new Set();
         for (let i = 0; i < filtered.length; i++) {
             for (let j = i + 1; j < filtered.length; j++) {
@@ -514,7 +500,7 @@ const AdminApp = {
     },
 
     // =========================================================================
-    // 3. CÁC MẢNG CÔNG VIỆC (GIÁM SÁT, KIỂM TRA, ĐÔN ĐỐC)
+    // 3. CÁC BỘ PHẬN CÔNG VIỆC (ĐỒNG BỘ TÊN PHỤ TRÁCH THẬT TỪ TÀI KHOẢN)
     // =========================================================================
     jumpToCommitteeFilter(committeeId) {
         this.switchTab("committees");
@@ -535,20 +521,39 @@ const AdminApp = {
             const overdue = ct.filter(t => DataService.getComputedStatus(t) === "Quá hạn").length;
             const pct = ct.length > 0 ? Math.round((done / ct.length) * 100) : 0;
 
+            const leadUser = DataService.getCommitteeLead(c.id);
+            const supporters = DataService.getCommitteeSupporters(c.id);
+            const supportTitle = supporters.map(s => DataService.formatOfficerName(s)).join(", ");
+
+            let leadHTML = "";
+            if (leadUser) {
+                leadHTML = `
+                    <i class="fa-solid fa-user-tie mr-1 text-[#005BAA]"></i>
+                    <span class="font-semibold text-slate-700">${DataService.formatOfficerName(leadUser)}</span>
+                    ${supporters.length > 0 ? `<span title="Hỗ trợ: ${supportTitle}" class="inline-block ml-1 text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">+${supporters.length} hỗ trợ</span>` : ""}`;
+            } else if (supporters.length > 0) {
+                leadHTML = `
+                    <i class="fa-solid fa-user-clock mr-1 text-amber-600"></i>
+                    <span class="italic text-amber-700">Chưa có phụ trách chính</span>
+                    <span title="Hỗ trợ: ${supportTitle}" class="inline-block ml-1 text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">${supporters.length} hỗ trợ</span>`;
+            } else {
+                leadHTML = `<i class="fa-solid fa-user-slash mr-1 text-slate-400"></i><span class="italic text-slate-400">Chưa phân công phụ trách</span>`;
+            }
+
             return `
             <div class="subcommittee-card p-4 flex flex-col justify-between">
                 <div>
                     <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
                             <div class="w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-sm shrink-0" style="background:${c.bgSoft}; color:${c.color}">
                                 <i class="fa-solid ${c.icon}"></i>
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <h4 class="font-extrabold text-slate-800 text-sm leading-tight">Bộ phận ${c.name}</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-user-tie mr-1"></i>${c.lead}</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-y-0.5">${leadHTML}</p>
                             </div>
                         </div>
-                        ${overdue > 0 ? `<span class="pulse-urgent bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${overdue} quá hạn</span>` : ""}
+                        ${overdue > 0 ? `<span class="pulse-urgent bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">${overdue} quá hạn</span>` : ""}
                     </div>
                     <p class="text-xs text-slate-500 mt-2.5 line-clamp-2">${c.desc}</p>
 
@@ -573,7 +578,7 @@ const AdminApp = {
                         <i class="fa-solid fa-filter mr-1"></i>Lọc bảng dưới
                     </button>
                     <a href="modules/${c.file}" class="flex-1 text-center text-xs font-bold py-2 px-2.5 rounded-lg text-white transition shadow-sm" style="background:${c.color}">
-                        Vào mảng <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+                        Vào Bộ phận <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i>
                     </a>
                 </div>
             </div>`;
@@ -620,7 +625,7 @@ const AdminApp = {
                     </div>
                     <div class="font-bold text-slate-800 text-sm">${t.title}</div>
                     ${t.description ? `<div class="text-xs text-slate-500 mt-0.5 line-clamp-1">${t.description}</div>` : ""}
-                    ${t.evidenceNote ? `<div class="text-[11px] text-emerald-700 mt-1"><i class="fa-solid fa-paperclip mr-1"></i>Báo cáo mảng: ${t.evidenceNote}</div>` : ""}
+                    ${t.evidenceNote ? `<div class="text-[11px] text-emerald-700 mt-1"><i class="fa-solid fa-paperclip mr-1"></i>Báo cáo Bộ phận: ${t.evidenceNote}</div>` : ""}
                 </td>
                 <td class="px-3.5 py-3 whitespace-nowrap">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border" style="background:${comm?.bgSoft}; color:${comm?.color}; border-color:${comm?.color}33">
@@ -824,7 +829,7 @@ const AdminApp = {
 
         DataService.saveTasks(tasks);
         DataService.addNotification(task.committeeId, "directive", `Bút phê chỉ đạo từ ${roleLabel}`, `"${task.title}": ${text}`, this.currentUser.fullName);
-        DataService.addLog(this.currentUser.fullName, "Bút phê chỉ đạo", `${task.title} → ${text}`);
+        DataService.addLog(this.currentUser.fullName, "Bút phê chỉ đạo", `${task.title} →${text}`);
 
         this.openDirectiveModal(task.id);
         this.refreshCurrentView();
@@ -832,7 +837,7 @@ const AdminApp = {
     },
 
     // =========================================================================
-    // 4. PHÂN QUYỀN & CẤP TÀI KHOẢN (THAM KHẢO BỐ CỤC BAN BỘ)
+    // 4. PHÂN QUYỀN ĐA BỘ PHẬN & QUẢN LÝ TÀI KHOẢN
     // =========================================================================
     switchAccountSubTab(sub) {
         this.accountSubTab = sub;
@@ -867,7 +872,6 @@ const AdminApp = {
             this.renderAccountsTable(users);
         }
 
-        // Nhật ký hệ thống
         const logs = DataService.getLogs();
         document.getElementById("audit-log-list").innerHTML = logs.length === 0
             ? `<div class="text-xs text-slate-400 italic py-4 text-center">Chưa có nhật ký tác nghiệp nào.</div>`
@@ -887,7 +891,18 @@ const AdminApp = {
     renderUnitsTable(comms, users) {
         const tbody = document.getElementById("units-tbody");
         tbody.innerHTML = comms.map((c, i) => {
-            const linked = users.filter(u => u.committeeId === c.id);
+            const linked = users.filter(u => DataService.isUserInCommittee(u, c.id));
+            const leadUser = DataService.getCommitteeLead(c.id);
+            const supporters = DataService.getCommitteeSupporters(c.id);
+
+            const leadHtml = leadUser
+                ? `<div class="text-xs font-bold text-slate-800"><i class="fa-solid fa-crown text-amber-500 mr-1"></i>${DataService.formatOfficerName(leadUser)} <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full ml-1">Phụ trách chính</span></div>`
+                : `<div class="text-xs italic text-slate-400">Chưa phân công phụ trách chính</div>`;
+
+            const supportHtml = supporters.length > 0
+                ? `<div class="text-[11px] text-slate-500 mt-1">Hỗ trợ: ${supporters.map(s => DataService.formatOfficerName(s)).join(", ")}</div>`
+                : "";
+
             return `
             <tr class="hover:bg-slate-50 transition">
                 <td class="px-4 py-3 text-center text-xs font-bold text-slate-400">${i + 1}</td>
@@ -900,7 +915,10 @@ const AdminApp = {
                         </div>
                     </div>
                 </td>
-                <td class="px-4 py-3 text-xs font-semibold text-slate-700">${c.lead}</td>
+                <td class="px-4 py-3">
+                    ${leadHtml}
+                    ${supportHtml}
+                </td>
                 <td class="px-4 py-3 text-center">
                     <span class="bg-blue-50 text-[#005BAA] text-xs font-bold px-2.5 py-1 rounded-full">${linked.length} tài khoản</span>
                 </td>
@@ -928,9 +946,29 @@ const AdminApp = {
 
         const tbody = document.getElementById("accounts-tbody");
         tbody.innerHTML = filtered.map(u => {
-            const comm = u.committeeId ? DataService.getSubcommitteeById(u.committeeId) : null;
-            const scopeLabel = comm ? `Bộ phận ${comm.name}` : "Toàn hệ thống (Điều hành)";
             const isSelf = u.id === this.currentUser.id;
+            let scopeHtml = `<div class="text-xs text-slate-600 font-medium">Toàn hệ thống (Điều hành)</div>`;
+
+            if (u.role === "module") {
+                const assigns = DataService.getUserAssignments(u);
+                if (assigns.length === 0) {
+                    scopeHtml = `<div class="text-xs italic text-rose-600">Chưa gắn Bộ phận chuyên môn</div>`;
+                } else {
+                    scopeHtml = `<div class="flex flex-wrap gap-1.5 mt-1">` + assigns.map(a => {
+                        const comm = DataService.getSubcommitteeById(a.committeeId);
+                        if (!comm) return "";
+                        const isLead = a.level === "lead";
+                        const permCount = a.permissions.filter(p => p !== "view").length;
+                        return `
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${isLead ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+                            <i class="fa-solid ${isLead ? 'fa-crown text-amber-500' : 'fa-user-gear text-slate-400'} text-[10px]"></i>
+                            <span>${comm.shortName}</span>
+                            <span class="text-[10px] opacity-75">(${isLead ? 'Chính' : `Hỗ trợ • ${permCount} quyền`})</span>
+                        </span>`;
+                    }).join("") + `</div>`;
+                }
+            }
+
             return `
             <tr class="${isSelf ? 'bg-blue-50/40' : 'hover:bg-slate-50'} transition">
                 <td class="px-4 py-3">
@@ -938,10 +976,11 @@ const AdminApp = {
                         <span class="font-bold text-slate-800 text-sm">${u.fullName}</span>
                         ${isSelf ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#005BAA]/10 text-[#005BAA] border border-[#005BAA]/20"><span class="w-1.5 h-1.5 rounded-full bg-[#005BAA] animate-pulse"></span>Bạn</span>` : ""}
                     </div>
-                    <div class="text-[11px] text-slate-500">Tài khoản: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-[#005BAA]">${u.username}</code> • Mật khẩu: <code class="bg-slate-100 px-1.5 py-0.5 rounded tracking-widest">••••••••</code></div>                </td>
+                    <div class="text-[11px] text-slate-500">Tài khoản: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-[#005BAA]">${u.username}</code> • Mật khẩu: <code class="bg-slate-100 px-1.5 py-0.5 rounded tracking-widest">••••••••</code></div>
+                </td>
                 <td class="px-4 py-3">
                     <div class="mb-1">${AuthGuard.getRoleBadgeHTML(u.role)}</div>
-                    <div class="text-xs text-slate-600 font-medium">${scopeLabel}</div>
+                    ${scopeHtml}
                 </td>
                 <td class="px-4 py-3 text-center">
                     ${u.status === "active"
@@ -973,6 +1012,101 @@ const AdminApp = {
         }).join("");
     },
 
+    renderAssignmentsEditor(existingAssignments = [], editingUserId = null) {
+        const container = document.getElementById("acc-assignments-list");
+        if (!container) return;
+
+        const comms = DataService.getSubcommittees();
+        const permsDef = DataService.getModulePermissionsDef();
+        const assignMap = new Map(existingAssignments.map(a => [a.committeeId, a]));
+
+        container.innerHTML = comms.map(c => {
+            const current = assignMap.get(c.id);
+            const checked = !!current;
+            const level = current ? current.level : "support";
+            const perms = current ? current.permissions : DEFAULT_SUPPORT_PERMISSION_KEYS;
+
+            const currentLead = DataService.getCommitteeLead(c.id, editingUserId);
+            const leadHint = currentLead
+                ? `<span class="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Phụ trách chính hiện tại: <strong>${DataService.formatOfficerName(currentLead)}</strong></span>`
+                : `<span class="text-[10px] text-slate-400 italic">Chưa có phụ trách chính</span>`;
+
+            return `
+            <div class="rounded-xl border ${checked ? 'border-[#005BAA] bg-blue-50/30' : 'border-slate-200 bg-slate-50/40'} p-3 transition" id="assign-row-${c.id}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                        <input type="checkbox" class="acc-comm-check w-4 h-4 accent-[#005BAA]" data-comm="${c.id}" ${checked ? "checked" : ""} onchange="AdminApp.toggleAssignmentRow('${c.id}')">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0" style="background:${c.bgSoft}; color:${c.color}">
+                            <i class="fa-solid ${c.icon}"></i>
+                        </span>
+                        <span class="text-xs font-extrabold text-slate-800">Bộ phận ${c.name}</span>
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${leadHint}
+                        <select id="assign-level-${c.id}" onchange="AdminApp.toggleAssignmentRow('${c.id}')" class="${checked ? '' : 'hidden'} border border-slate-300 bg-white rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700">
+                            <option value="lead" ${level === "lead" ? "selected" : ""}>Phụ trách chính (Toàn quyền)</option>
+                            <option value="support" ${level === "support" ? "selected" : ""}>Hỗ trợ (Giới hạn quyền)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="assign-perms-${c.id}" class="${checked && level === 'support' ? '' : 'hidden'} mt-2.5 pt-2.5 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${permsDef.map(p => `
+                        <label class="inline-flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
+                            <input type="checkbox" class="acc-perm-check w-3.5 h-3.5 accent-[#005BAA]" data-comm="${c.id}" value="${p.key}" ${perms.includes(p.key) ? "checked" : ""}>
+                            <span>${p.label}</span>
+                        </label>
+                    `).join("")}
+                </div>
+            </div>`;
+        }).join("");
+    },
+
+    toggleAssignmentRow(commId) {
+        const cb = document.querySelector(`.acc-comm-check[data-comm="${commId}"]`);
+        const row = document.getElementById(`assign-row-${commId}`);
+        const levelSel = document.getElementById(`assign-level-${commId}`);
+        const permsBox = document.getElementById(`assign-perms-${commId}`);
+        if (!cb || !row || !levelSel || !permsBox) return;
+
+        const isChecked = cb.checked;
+        row.classList.toggle("border-[#005BAA]", isChecked);
+        row.classList.toggle("bg-blue-50/30", isChecked);
+        row.classList.toggle("border-slate-200", !isChecked);
+        row.classList.toggle("bg-slate-50/40", !isChecked);
+
+        levelSel.classList.toggle("hidden", !isChecked);
+        permsBox.classList.toggle("hidden", !(isChecked && levelSel.value === "support"));
+    },
+
+    collectAssignmentsFromModal() {
+        const result = [];
+        document.querySelectorAll(".acc-comm-check:checked").forEach(cb => {
+            const commId = cb.dataset.comm;
+            const levelSel = document.getElementById(`assign-level-${commId}`);
+            const level = levelSel ? levelSel.value : "support";
+
+            if (level === "lead") {
+                result.push({
+                    committeeId: commId,
+                    level: "lead",
+                    permissions: [...ALL_MODULE_PERMISSION_KEYS]
+                });
+            } else {
+                const selectedPerms = ["view"];
+                document.querySelectorAll(`.acc-perm-check[data-comm="${commId}"]:checked`).forEach(p => {
+                    selectedPerms.push(p.value);
+                });
+                result.push({
+                    committeeId: commId,
+                    level: "support",
+                    permissions: selectedPerms
+                });
+            }
+        });
+        return result;
+    },
+
     openAccountModal() {
         document.getElementById("form-account").reset();
         document.getElementById("acc-edit-id").value = "";
@@ -990,6 +1124,7 @@ const AdminApp = {
         document.getElementById("acc-password-label").innerHTML = `Mật khẩu khởi tạo <span class="text-rose-500">*</span>`;
 
         document.getElementById("acc-role").disabled = false;
+        this.renderAssignmentsEditor([], null);
         this.handleRoleSelectChange();
         document.getElementById("modal-account").classList.remove("hidden");
     },
@@ -1004,10 +1139,9 @@ const AdminApp = {
 
         document.getElementById("form-account").reset();
         document.getElementById("acc-edit-id").value = u.id;
-        document.getElementById("modal-account-title").innerHTML = `<i class="fa-solid fa-user-pen mr-2 text-amber-300"></i>Chỉnh sửa thông tin tài khoản`;
+        document.getElementById("modal-account-title").innerHTML = `<i class="fa-solid fa-user-pen mr-2 text-amber-300"></i>Chỉnh sửa thông tin & phân quyền`;
         document.getElementById("btn-save-account").textContent = "Lưu cập nhật";
 
-        // Mở khóa ô Tên đăng nhập để cho phép chỉnh sửa
         const userInp = document.getElementById("acc-username");
         userInp.value = u.username;
         userInp.readOnly = false;
@@ -1026,25 +1160,19 @@ const AdminApp = {
         const roleSel = document.getElementById("acc-role");
         roleSel.value = u.role;
         roleSel.disabled = (u.id === this.currentUser.id);
-        this.handleRoleSelectChange();
 
-        if (u.role === "module" && u.committeeId) {
-            document.getElementById("acc-committee").value = u.committeeId;
-        }
+        this.renderAssignmentsEditor(DataService.getUserAssignments(u), u.id);
+        this.handleRoleSelectChange();
         document.getElementById("modal-account").classList.remove("hidden");
     },
 
     handleRoleSelectChange() {
         const role = document.getElementById("acc-role").value;
         const commWrap = document.getElementById("acc-committee-wrap");
-        const commSel = document.getElementById("acc-committee");
         if (role === "module") {
             commWrap.classList.remove("hidden");
-            commSel.required = true;
         } else {
             commWrap.classList.add("hidden");
-            commSel.required = false;
-            commSel.value = "";
         }
     },
 
@@ -1054,7 +1182,6 @@ const AdminApp = {
         const editId = document.getElementById("acc-edit-id").value.trim();
         const username = document.getElementById("acc-username").value.trim().toLowerCase();
         const role = document.getElementById("acc-role").value;
-        const committeeId = role === "module" ? document.getElementById("acc-committee").value : null;
         const fullName = document.getElementById("acc-fullname").value.trim();
         const rankTitle = document.getElementById("acc-ranktitle").value.trim();
         const email = document.getElementById("acc-email").value.trim();
@@ -1065,12 +1192,59 @@ const AdminApp = {
             return;
         }
 
+        let assignments = [];
+        let primaryCommitteeId = null;
+
+        if (role === "module") {
+            assignments = this.collectAssignmentsFromModal();
+            if (assignments.length === 0) {
+                UI.toast("Vui lòng chọn ít nhất 01 Bộ phận chuyên môn cho tài khoản này!", "error");
+                return;
+            }
+
+            // Kiểm tra ràng buộc: Mỗi bộ phận chỉ có tối đa 01 Phụ trách chính
+            const conflicts = [];
+            assignments.filter(a => a.level === "lead").forEach(a => {
+                const existingLead = DataService.getCommitteeLead(a.committeeId, editId || null, true);
+                if (existingLead) {
+                    const comm = DataService.getSubcommitteeById(a.committeeId);
+                    conflicts.push({ comm, existingLead });
+                }
+            });
+
+            if (conflicts.length > 0) {
+                const msg = conflicts
+                    .map(c => `- Bộ phận ${c.comm.name}: đang do ${DataService.formatOfficerName(c.existingLead)} phụ trách chính`)
+                    .join("\n");
+                const ok = confirm(
+                    `Phát hiện trùng Phụ trách chính:\n${msg}\n\nĐồng chí có muốn chuyển quyền Phụ trách chính sang "${fullName}" và tự động chuyển đồng chí cũ sang vai trò Hỗ trợ không?`
+                );
+                if (!ok) return;
+
+                // Tự động hạ đồng chí cũ xuống Hỗ trợ tại các Bộ phận bị trùng
+                conflicts.forEach(({ comm, existingLead }) => {
+                    const target = users.find(u => u.id === existingLead.id);
+                    if (!target) return;
+                    const updatedAssigns = DataService.getUserAssignments(target).map(a =>
+                        a.committeeId === comm.id
+                            ? { committeeId: a.committeeId, level: "support", permissions: [...DEFAULT_SUPPORT_PERMISSION_KEYS] }
+                            : a
+                    );
+                    target.assignments = updatedAssigns;
+                    const firstLead = updatedAssigns.find(a => a.level === "lead") || updatedAssigns[0];
+                    target.committeeId = firstLead ? firstLead.committeeId : null;
+                });
+            }
+
+            const primary = assignments.find(a => a.level === "lead") || assignments[0];
+            primaryCommitteeId = primary ? primary.committeeId : null;
+        }
+
         // Chế độ cập nhật tài khoản đã cấp
         if (editId) {
             const idx = users.findIndex(u => u.id === editId);
             if (idx === -1) return;
 
-            // Kiểm tra trùng tên đăng nhập với các tài khoản khác
             if (users.some(u => u.id !== editId && u.username.toLowerCase() === username)) {
                 UI.toast(`Tên đăng nhập "${username}" đã được sử dụng cho tài khoản khác!`, "error");
                 return;
@@ -1081,9 +1255,11 @@ const AdminApp = {
             users[idx].fullName = fullName;
             users[idx].rankTitle = rankTitle;
             users[idx].email = email;
+
             if (users[idx].id !== this.currentUser.id) {
                 users[idx].role = role;
-                users[idx].committeeId = committeeId;
+                users[idx].committeeId = primaryCommitteeId;
+                users[idx].assignments = role === "module" ? assignments : [];
             }
             if (passwordVal) {
                 users[idx].password = passwordVal;
@@ -1091,7 +1267,6 @@ const AdminApp = {
 
             DataService.saveUsers(users);
 
-            // Nếu đổi tên đăng nhập -> đồng bộ lại người tạo trong Lịch tuần
             if (oldUsername !== username) {
                 const schedules = DataService.getSchedules();
                 let changed = false;
@@ -1104,7 +1279,6 @@ const AdminApp = {
                 if (changed) DataService.saveSchedules(schedules);
             }
 
-            // Nếu đang sửa chính tài khoản hiện tại -> cập nhật lại phiên đăng nhập
             if (users[idx].id === this.currentUser.id) {
                 this.currentUser = users[idx];
                 AuthGuard.setSession(users[idx]);
@@ -1135,7 +1309,8 @@ const AdminApp = {
             fullName,
             rankTitle,
             role,
-            committeeId,
+            committeeId: primaryCommitteeId,
+            assignments: role === "module" ? assignments : [],
             status: "active",
             email,
             createdAt: formatISO(new Date())
@@ -1215,14 +1390,19 @@ const AdminApp = {
                 if (cols.length >= 4) {
                     const [username, password, fullName, role, committeeId] = cols;
                     if (username && !users.some(u => u.username === username)) {
+                        const finalRole = role || "module";
+                        const assigns = (finalRole === "module" && committeeId)
+                            ? [{ committeeId, level: "support", permissions: [...DEFAULT_SUPPORT_PERMISSION_KEYS] }]
+                            : [];
                         users.push({
                             id: "u-" + Date.now() + "-" + added,
                             username,
                             password: password || "123",
                             fullName,
                             rankTitle: "Cán bộ Bộ phận",
-                            role: role || "module",
+                            role: finalRole,
                             committeeId: committeeId || null,
+                            assignments: assigns,
                             status: "active",
                             email: `${username}@hvannd.edu.vn`,
                             createdAt: formatISO(new Date())

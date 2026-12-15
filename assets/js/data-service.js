@@ -1,6 +1,5 @@
 /* ==========================================================================
-   LỚP QUẢN LÝ DỮ LIỆU TẬP TRUNG - BẢN MÁY CHỦ NỘI BỘ LAN
-   File: assets/js/data-service.js
+   LỚP QUẢN LÝ DỮ LIỆU TẬP TRUNG
    ========================================================================== */
 
 const STORAGE_KEYS = {
@@ -14,6 +13,16 @@ const STORAGE_KEYS = {
     SESSION: "t01_doan_session_v1"
 };
 
+const MODULE_PERMISSIONS = [
+    { key: "update_progress", label: "Cập nhật % tiến độ & ghi chú" },
+    { key: "submit_report", label: "Gửi báo cáo đề nghị duyệt hoàn thành" },
+    { key: "create_task", label: "Thêm đầu việc nội bộ Bộ phận" },
+    { key: "manage_schedule", label: "Thêm / xóa Lịch tuần của Bộ phận" }
+];
+
+const ALL_MODULE_PERMISSION_KEYS = ["view", ...MODULE_PERMISSIONS.map(p => p.key)];
+const DEFAULT_SUPPORT_PERMISSION_KEYS = ["view", "update_progress"];
+
 const SUBCOMMITTEES = [
     {
         id: "tham-muu",
@@ -23,7 +32,7 @@ const SUBCOMMITTEES = [
         icon: "fa-file-signature",
         color: "#005BAA",
         bgSoft: "#E8F2FC",
-        lead: "Đ/c Nguyễn Minh Quân",
+        lead: "",
         desc: "Tổng hợp báo cáo, tham mưu kế hoạch công tác Đoàn và quản lý văn bản đi/đến.",
         futureModules: [
             { title: "Sổ quản lý Văn bản đi - đến", desc: "Theo dõi số hiệu, trích yếu, hạn xử lý công văn, kế hoạch", icon: "fa-folder-open" },
@@ -39,7 +48,7 @@ const SUBCOMMITTEES = [
         icon: "fa-award",
         color: "#D97706",
         bgSoft: "#FEF3C7",
-        lead: "Đ/c Trần Thị Thu Hà",
+        lead: "",
         desc: "Theo dõi phong trào thi đua, chấm điểm Liên chi đoàn và thẩm định hồ sơ khen thưởng.",
         futureModules: [
             { title: "Bảng chấm điểm Thi đua Liên chi đoàn", desc: "Cập nhật tiêu chí, cộng/trừ điểm thi đua theo tháng và năm học", icon: "fa-ranking-star" },
@@ -55,7 +64,7 @@ const SUBCOMMITTEES = [
         icon: "fa-users-gear",
         color: "#0F766E",
         bgSoft: "#CCFBF1",
-        lead: "Đ/c Lê Hoàng Nam",
+        lead: "",
         desc: "Quản lý hồ sơ đoàn viên, quy hoạch kiện toàn cán bộ Đoàn và công tác phát triển Đảng.",
         futureModules: [
             { title: "Cơ sở dữ liệu Đoàn viên & Chi đoàn", desc: "Tra cứu quân số, chuyển sinh hoạt Đoàn, sổ đoàn viên điện tử", icon: "fa-address-book" },
@@ -71,7 +80,7 @@ const SUBCOMMITTEES = [
         icon: "fa-boxes-stacked",
         color: "#7C3AED",
         bgSoft: "#EDE9FE",
-        lead: "Đ/c Phạm Văn Đức",
+        lead: "",
         desc: "Chuẩn bị cơ sở vật chất, hội trường, khánh tiết, quà tặng và dự trù kinh phí hoạt động.",
         futureModules: [
             { title: "Quản lý Kho Vật tư & Khánh tiết", desc: "Kiểm kê cờ Đoàn, băng rôn, áo xanh, giấy khen, khung bằng khen", icon: "fa-warehouse" },
@@ -87,7 +96,7 @@ const SUBCOMMITTEES = [
         icon: "fa-trophy",
         color: "#C8102E",
         bgSoft: "#FFE4E6",
-        lead: "Đ/c Vũ Ngọc Anh",
+        lead: "",
         desc: "Tổ chức các cuộc thi học thuật, nghiên cứu khoa học, văn hóa văn nghệ, thể dục thể thao.",
         futureModules: [
             { title: "Quản lý Danh mục Cuộc thi", desc: "Theo dõi thể lệ, mốc thời gian các vòng sơ khảo, bán kết, chung kết", icon: "fa-flag-checkered" },
@@ -103,7 +112,7 @@ const SUBCOMMITTEES = [
         icon: "fa-microchip",
         color: "#0284C7",
         bgSoft: "#E0F2FE",
-        lead: "Đ/c Đặng Quốc Bảo",
+        lead: "",
         desc: "Vận hành âm thanh, ánh sáng, màn hình LED, livestream, thiết kế ấn phẩm và hạ tầng số.",
         futureModules: [
             { title: "Quản lý Thiết bị Studio & Âm thanh", desc: "Theo dõi tình trạng máy ảnh, micro, thiết bị livestream, lịch mượn/trả", icon: "fa-video" },
@@ -161,7 +170,6 @@ const DataService = {
 
     _headers(extra = {}) {
         const h = { "apikey": this._sbKey, ...extra };
-        // Chỉ gửi header Authorization khi dùng khóa Legacy JWT (bắt đầu bằng eyJ)
         if (this._sbKey.startsWith("eyJ")) {
             h["Authorization"] = `Bearer ${this._sbKey}`;
         }
@@ -205,6 +213,84 @@ const DataService = {
 
     getSubcommittees() { return SUBCOMMITTEES; },
     getSubcommitteeById(id) { return SUBCOMMITTEES.find(c => c.id === id) || null; },
+    getModulePermissionsDef() { return MODULE_PERMISSIONS; },
+
+    // =========================================================================
+    // PHÂN CÔNG ĐA BỘ PHẬN & TRA CỨU PHỤ TRÁCH CHÍNH / HỖ TRỢ
+    // =========================================================================
+    formatOfficerName(user) {
+        if (!user || !user.fullName) return "";
+        const name = user.fullName.trim();
+        return /^đ\/c\b/i.test(name) ? name : `Đ/c ${name}`;
+    },
+
+    getUserAssignments(user) {
+        if (!user || user.role !== "module") return [];
+        const validIds = new Set(SUBCOMMITTEES.map(c => c.id));
+
+        if (Array.isArray(user.assignments)) {
+            const seen = new Set();
+            return user.assignments
+                .filter(a => a && validIds.has(a.committeeId) && !seen.has(a.committeeId) && (seen.add(a.committeeId), true))
+                .map(a => {
+                    const level = a.level === "support" ? "support" : "lead";
+                    const perms = level === "lead"
+                        ? [...ALL_MODULE_PERMISSION_KEYS]
+                        : Array.from(new Set(["view", ...(Array.isArray(a.permissions) ? a.permissions : DEFAULT_SUPPORT_PERMISSION_KEYS)]));
+                    return { committeeId: a.committeeId, level, permissions: perms };
+                });
+        }
+
+        // Tương thích ngược với tài khoản cũ chỉ lưu 1 committeeId
+        if (user.committeeId && validIds.has(user.committeeId)) {
+            return [{
+                committeeId: user.committeeId,
+                level: "lead",
+                permissions: [...ALL_MODULE_PERMISSION_KEYS]
+            }];
+        }
+        return [];
+    },
+
+    getUserAssignmentForCommittee(user, committeeId) {
+        return this.getUserAssignments(user).find(a => a.committeeId === committeeId) || null;
+    },
+
+    isUserInCommittee(user, committeeId) {
+        return !!this.getUserAssignmentForCommittee(user, committeeId);
+    },
+
+    hasCommitteePermission(user, committeeId, permKey) {
+        if (!user) return false;
+        if (["admin", "bithu", "phobithu"].includes(user.role)) return true;
+        const assign = this.getUserAssignmentForCommittee(user, committeeId);
+        if (!assign) return false;
+        if (assign.level === "lead") return true;
+        return assign.permissions.includes(permKey);
+    },
+
+    getCommitteeLead(committeeId, excludeUserId = null, includeLocked = false) {
+        return this.getUsers().find(u => {
+            if (u.id === excludeUserId) return false;
+            if (!includeLocked && u.status !== "active") return false;
+            const assign = this.getUserAssignmentForCommittee(u, committeeId);
+            return assign && assign.level === "lead";
+        }) || null;
+    },
+
+    getCommitteeSupporters(committeeId, excludeUserId = null, includeLocked = false) {
+        return this.getUsers().filter(u => {
+            if (u.id === excludeUserId) return false;
+            if (!includeLocked && u.status !== "active") return false;
+            const assign = this.getUserAssignmentForCommittee(u, committeeId);
+            return assign && assign.level === "support";
+        });
+    },
+
+    getCommitteeLeadName(committeeId) {
+        const lead = this.getCommitteeLead(committeeId);
+        return lead ? this.formatOfficerName(lead) : "";
+    },
 
     recordVisit() {
         const v = { ...this._cache.visits };

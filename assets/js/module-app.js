@@ -1,10 +1,6 @@
 /* ==========================================================================
    LÕI ĐIỀU HÀNH DÙNG CHUNG CHO 06 FILE BỘ PHẬN CHUYÊN MÔN
    File: assets/js/module-app.js
-   Quy tắc bảo mật:
-   - Tài khoản Bộ phận nào CHỈ xem/thao tác nhiệm vụ của Bộ phận đó.
-   - Lịch tuần là Lịch chung: Xem được toàn bộ Lịch Lãnh đạo / BTV / Toàn Đoàn (chỉ đọc)
-     để chủ động phối hợp, tránh trùng lịch; chỉ được thêm/xóa lịch của mảng mình.
    ========================================================================== */
 
 const ModuleApp = {
@@ -12,6 +8,7 @@ const ModuleApp = {
     committee: null,
     currentUser: null,
     isSupervisor: false,
+    currentAssignment: null,
     currentTab: "dashboard",
     weekOffset: 0,
     scheduleFilter: "ALL",
@@ -25,14 +22,21 @@ const ModuleApp = {
 
         this.committee = DataService.getSubcommitteeById(committeeId);
         this.isSupervisor = AuthGuard.isLeadership(this.currentUser);
+        this.currentAssignment = DataService.getUserAssignmentForCommittee(this.currentUser, committeeId);
 
         DataService.recordVisit();
         UI.startClock("header-clock", "header-date");
         UI.renderFooter("app-footer");
 
         this.renderHeaderAndSidebar();
+        this.applyPermissionControls();
         this.renderNotifBadge();
         this.switchTab("dashboard", false);
+    },
+
+    can(permKey) {
+        if (this.isSupervisor) return true;
+        return DataService.hasCommitteePermission(this.currentUser, this.committeeId, permKey);
     },
 
     renderHeaderAndSidebar() {
@@ -49,14 +53,64 @@ const ModuleApp = {
 
         const u = this.currentUser;
         document.getElementById("sidebar-user-name").textContent = u.fullName;
-        document.getElementById("sidebar-user-badge").innerHTML = AuthGuard.getRoleBadgeHTML(u.role);
+
+        let badgeHtml = AuthGuard.getRoleBadgeHTML(u.role);
+        if (!this.isSupervisor && this.currentAssignment) {
+            badgeHtml = this.currentAssignment.level === "lead"
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-red-950 shadow-sm"><i class="fa-solid fa-crown text-[10px]"></i> Phụ trách chính</span>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-300 text-slate-950 shadow-sm"><i class="fa-solid fa-user-gear text-[10px]"></i> Hỗ trợ Bộ phận</span>`;
+        }
+        document.getElementById("sidebar-user-badge").innerHTML = badgeHtml;
         document.getElementById("sidebar-avatar-letter").textContent = u.fullName.trim().charAt(0).toUpperCase();
 
-        // Nếu Admin / Bí thư / Phó Bí thư vào kiểm tra mảng -> hiện thanh quay về Admin
         const supBar = document.getElementById("supervisor-mode-bar");
         if (supBar && this.isSupervisor) {
             supBar.classList.remove("hidden");
         }
+
+        // Tự động chèn Bộ chuyển Bộ phận nhanh trên Sidebar nếu tài khoản được phân >= 2 bộ phận
+        if (!this.isSupervisor) {
+            const assigns = DataService.getUserAssignments(u);
+            if (assigns.length > 1) {
+                this.injectMultiCommitteeSwitcher(assigns);
+            }
+        }
+    },
+
+    injectMultiCommitteeSwitcher(assigns) {
+        const sidebar = document.getElementById("app-sidebar");
+        if (!sidebar || document.getElementById("multi-committee-switcher")) return;
+
+        const firstNav = sidebar.querySelector(".nav-item-btn");
+        if (!firstNav || !firstNav.parentElement) return;
+
+        const switcher = document.createElement("div");
+        switcher.id = "multi-committee-switcher";
+        switcher.className = "mb-3 p-2.5 rounded-xl bg-white/10 border border-white/15";
+        switcher.innerHTML = `
+            <div class="sidebar-text text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1.5 flex items-center gap-1.5">
+                <i class="fa-solid fa-repeat"></i> Chuyển Bộ phận công việc (${assigns.length})
+            </div>
+            <select onchange="if(this.value) window.location.href = this.value"
+                    class="sidebar-text w-full bg-[#0F3327] text-white text-xs font-semibold rounded-lg px-2.5 py-1.5 border border-white/20 outline-none focus:border-amber-300">
+                ${assigns.map(a => {
+                    const comm = DataService.getSubcommitteeById(a.committeeId);
+                    if (!comm) return "";
+                    const roleTxt = a.level === "lead" ? "Chính" : "Hỗ trợ";
+                    return `<option value="${comm.file}" ${comm.id === this.committeeId ? "selected" : ""}>${comm.shortName} (${roleTxt})</option>`;
+                }).join("")}
+            </select>`;
+        firstNav.parentElement.insertBefore(switcher, firstNav.parentElement.firstChild);
+    },
+
+    applyPermissionControls() {
+        // Ẩn các nút tạo nhiệm vụ nội bộ hoặc thêm lịch Bộ phận nếu không có quyền
+        document.querySelectorAll('[onclick*="openMyTaskModal"]').forEach(btn => {
+            btn.classList.toggle("hidden", !this.can("create_task"));
+        });
+        document.querySelectorAll('[onclick*="openMyScheduleModal"]').forEach(btn => {
+            btn.classList.toggle("hidden", !this.can("manage_schedule"));
+        });
     },
 
     switchTab(tabName, animate = true) {
@@ -90,7 +144,7 @@ const ModuleApp = {
     },
 
     // =========================================================================
-    // 1. DASHBOARD RIÊNG CỦA BỘ PHẬN (CHỈ LẤY DỮ LIỆU ĐÚNG MẢNG NÀY)
+    // 1. DASHBOARD RIÊNG CỦA BỘ PHẬN
     // =========================================================================
     renderDashboard() {
         const myTasks = DataService.getTasks().filter(t => t.committeeId === this.committeeId);
@@ -117,7 +171,6 @@ const ModuleApp = {
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
         document.getElementById("m-kpi-rate").textContent = `Hoàn thành ${pct}% nhiệm vụ được giao`;
 
-        // Biểu đồ Doughnut mini của Bộ phận
         if (typeof Chart !== "undefined") {
             const ctx = document.getElementById("module-status-chart");
             if (ctx) {
@@ -145,7 +198,6 @@ const ModuleApp = {
             }
         }
 
-        // Bảng nhiệm vụ của mảng
         const stFilter = document.getElementById("m-filter-status").value;
         const q = document.getElementById("m-filter-search").value.toLowerCase().trim();
         const filtered = myTasks.filter(t => {
@@ -155,6 +207,7 @@ const ModuleApp = {
             return matchSt && matchQ;
         });
 
+        const canUpdate = this.can("update_progress") || this.can("submit_report");
         const tbody = document.getElementById("m-tasks-tbody");
         if (filtered.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Chưa có nhiệm vụ nào phù hợp điều kiện lọc.</td></tr>`;
@@ -189,15 +242,14 @@ const ModuleApp = {
                     </td>
                     <td class="px-4 py-3.5 text-center whitespace-nowrap">${UI.getStatusBadge(st)}</td>
                     <td class="px-4 py-3.5 text-center whitespace-nowrap">
-                        <button onclick="ModuleApp.openReportModal(${t.id})" class="bg-[#005BAA] hover:bg-[#0A3D7A] text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
-                            <i class="fa-solid fa-pen-to-square mr-1"></i>Cập nhật
-                        </button>
+                        ${canUpdate
+                            ? `<button onclick="ModuleApp.openReportModal(${t.id})" class="bg-[#005BAA] hover:bg-[#0A3D7A] text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition"><i class="fa-solid fa-pen-to-square mr-1"></i>Cập nhật</button>`
+                            : `<span class="text-[11px] font-semibold text-slate-400 italic"><i class="fa-solid fa-eye mr-1"></i>Chỉ xem</span>`}
                     </td>
                 </tr>`;
             }).join("");
         }
 
-        // Hộp chỉ đạo & thông báo gần nhất riêng của mảng
         const notifBox = document.getElementById("m-directives-feed");
         const myNotifs = DataService.getNotifications().filter(n => n.targetCommitteeId === this.committeeId);
         notifBox.innerHTML = myNotifs.length === 0
@@ -213,6 +265,10 @@ const ModuleApp = {
     },
 
     openReportModal(taskId) {
+        if (!this.can("update_progress") && !this.can("submit_report")) {
+            UI.toast("Tài khoản hỗ trợ của đồng chí hiện chỉ có quyền xem tại Bộ phận này.", "warning");
+            return;
+        }
         const task = DataService.getTasks().find(t => t.id === taskId && t.committeeId === this.committeeId);
         if (!task) return;
         this.activeTaskId = taskId;
@@ -221,7 +277,16 @@ const ModuleApp = {
         document.getElementById("rep-progress-val").textContent = `${task.progress || 0}%`;
         document.getElementById("rep-note").value = task.evidenceNote || "";
         document.getElementById("rep-link").value = task.evidenceLink || "";
-        document.getElementById("rep-submit-approve").checked = task.status === "Chờ duyệt";
+
+        const submitCb = document.getElementById("rep-submit-approve");
+        const canSubmit = this.can("submit_report");
+        submitCb.checked = task.status === "Chờ duyệt";
+        submitCb.disabled = !canSubmit;
+        if (submitCb.parentElement) {
+            submitCb.parentElement.classList.toggle("opacity-50", !canSubmit);
+            submitCb.parentElement.title = canSubmit ? "" : "Chỉ Phụ trách chính hoặc tài khoản được cấp quyền mới được gửi duyệt hoàn thành";
+        }
+
         document.getElementById("modal-report").classList.remove("hidden");
     },
 
@@ -232,6 +297,10 @@ const ModuleApp = {
 
     handleSaveReport(e) {
         e.preventDefault();
+        if (!this.can("update_progress") && !this.can("submit_report")) {
+            UI.toast("Đồng chí không có quyền cập nhật tiến độ tại Bộ phận này.", "error");
+            return;
+        }
         const tasks = DataService.getTasks();
         const task = tasks.find(t => t.id === this.activeTaskId);
         if (!task) return;
@@ -239,7 +308,7 @@ const ModuleApp = {
         const prog = parseInt(document.getElementById("rep-progress").value, 10) || 0;
         const note = document.getElementById("rep-note").value.trim();
         const link = document.getElementById("rep-link").value.trim();
-        const submitForApprove = document.getElementById("rep-submit-approve").checked;
+        const submitForApprove = this.can("submit_report") && document.getElementById("rep-submit-approve").checked;
 
         task.progress = submitForApprove ? 100 : prog;
         task.evidenceNote = note;
@@ -261,6 +330,10 @@ const ModuleApp = {
     },
 
     openMyTaskModal() {
+        if (!this.can("create_task")) {
+            UI.toast("Tài khoản của đồng chí không được cấp quyền thêm đầu việc tại Bộ phận này.", "warning");
+            return;
+        }
         document.getElementById("form-my-task").reset();
         document.getElementById("my-task-deadline").value = getTodayOffset(4);
         document.getElementById("modal-my-task").classList.remove("hidden");
@@ -272,6 +345,10 @@ const ModuleApp = {
 
     handleCreateMyTask(e) {
         e.preventDefault();
+        if (!this.can("create_task")) {
+            UI.toast("Đồng chí không có quyền thêm đầu việc tại Bộ phận này.", "error");
+            return;
+        }
         const tasks = DataService.getTasks();
         const title = document.getElementById("my-task-title").value.trim();
         const newTask = {
@@ -283,7 +360,7 @@ const ModuleApp = {
             status: "Đang thực hiện",
             priority: document.getElementById("my-task-priority").value,
             progress: 10,
-            assignedBy: `${this.currentUser.fullName} (Đề xuất mảng)`,
+            assignedBy: `${this.currentUser.fullName} (Đề xuất Bộ phận)`,
             evidenceNote: "",
             evidenceLink: "",
             directives: [],
@@ -291,14 +368,14 @@ const ModuleApp = {
         };
         tasks.unshift(newTask);
         DataService.saveTasks(tasks);
-        DataService.addLog(this.currentUser.fullName, "Thêm đầu việc nội bộ mảng", title);
+        DataService.addLog(this.currentUser.fullName, "Thêm đầu việc nội bộ Bộ phận", title);
         this.closeMyTaskModal();
         this.renderDashboard();
         UI.toast("Đã thêm nhiệm vụ mới vào danh sách của Bộ phận.", "success");
     },
 
     // =========================================================================
-    // 2. LỊCH TUẦN CHUNG (XEM ĐẦY ĐỦ LỊCH LÃNH ĐẠO/TOÀN ĐOÀN CHỈ ĐỌC + ĐĂNG KÝ LỊCH MẢNG)
+    // 2. LỊCH TUẦN CHUNG
     // =========================================================================
     getWeekRange(offsetWeeks) {
         const monday = getCurrentMonday();
@@ -366,7 +443,7 @@ const ModuleApp = {
                 return `<td class="p-2.5 align-top border border-slate-200 space-y-2 min-w-[205px]">
                     ${items.map(item => {
                         const st = UI.getScheduleStyle(item.category);
-                        const canDelete = this.isSupervisor || item.category === this.committeeId;
+                        const canDelete = this.isSupervisor || (item.category === this.committeeId && this.can("manage_schedule"));
                         const borderInline = st.borderColor ? `border-left-color:${st.borderColor};` : "";
                         const badgeInline = st.badgeBg ? `background:${st.badgeBg};` : "";
                         return `
@@ -374,7 +451,7 @@ const ModuleApp = {
                             <div class="flex items-center justify-between gap-1 mb-1">
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${st.badge}" style="${badgeInline}">${st.label}</span>
                                 ${canDelete
-                                    ? `<button onclick="ModuleApp.deleteMySchedule('${item.id}')" title="Xóa lịch mảng" class="text-slate-400 hover:text-rose-600 text-xs no-print"><i class="fa-solid fa-trash-can"></i></button>`
+                                    ? `<button onclick="ModuleApp.deleteMySchedule('${item.id}')" title="Xóa lịch Bộ phận" class="text-slate-400 hover:text-rose-600 text-xs no-print"><i class="fa-solid fa-trash-can"></i></button>`
                                     : `<span title="Lịch chung chỉ xem để phối hợp" class="text-[10px] text-slate-400 no-print"><i class="fa-solid fa-eye"></i></span>`}
                             </div>
                             <div class="text-xs font-extrabold text-slate-800 leading-snug">${item.title}</div>
@@ -400,9 +477,14 @@ const ModuleApp = {
     },
 
     openMyScheduleModal() {
+        if (!this.can("manage_schedule")) {
+            UI.toast("Tài khoản của đồng chí không được cấp quyền đăng ký lịch tuần tại Bộ phận này.", "warning");
+            return;
+        }
         document.getElementById("form-my-schedule").reset();
         document.getElementById("msch-date").value = formatISO(new Date());
-        document.getElementById("msch-lead").value = this.committee.lead;
+        document.getElementById("msch-lead").value =
+            DataService.getCommitteeLeadName(this.committeeId) || DataService.formatOfficerName(this.currentUser);
         document.getElementById("modal-my-schedule").classList.remove("hidden");
     },
 
@@ -412,6 +494,10 @@ const ModuleApp = {
 
     handleSaveMySchedule(e) {
         e.preventDefault();
+        if (!this.can("manage_schedule")) {
+            UI.toast("Đồng chí không có quyền thêm lịch tuần tại Bộ phận này.", "error");
+            return;
+        }
         const schedules = DataService.getSchedules();
         const newItem = {
             id: "sch-" + Date.now(),
@@ -429,13 +515,17 @@ const ModuleApp = {
         };
         schedules.push(newItem);
         DataService.saveSchedules(schedules);
-        DataService.addLog(this.currentUser.fullName, "Đăng ký lịch tuần mảng", `${newItem.title} (${UI.formatDateVN(newItem.date)})`);
+        DataService.addLog(this.currentUser.fullName, "Đăng ký lịch tuần Bộ phận", `${newItem.title} (${UI.formatDateVN(newItem.date)})`);
         this.closeMyScheduleModal();
         this.renderSharedSchedule();
         UI.toast("Đã đăng ký lịch của Bộ phận lên Lịch tuần chung!", "success");
     },
 
     deleteMySchedule(id) {
+        if (!this.can("manage_schedule")) {
+            UI.toast("Đồng chí không có quyền xóa lịch tuần tại Bộ phận này.", "error");
+            return;
+        }
         if (!confirm("Đồng chí có chắc muốn xóa lịch hoạt động này của Bộ phận?")) return;
         const schedules = DataService.getSchedules().filter(s => s.id !== id);
         DataService.saveSchedules(schedules);
@@ -444,7 +534,7 @@ const ModuleApp = {
     },
 
     // =========================================================================
-    // 3. KHUNG CHỨC NĂNG CHUYÊN MÔN (CHUẨN BỊ MỞ RỘNG TỪNG MẢNG)
+    // 3. KHUNG CHỨC NĂNG CHUYÊN MÔN
     // =========================================================================
     renderSpecialtyPlaceholder() {
         const grid = document.getElementById("specialty-modules-grid");

@@ -30,7 +30,7 @@ HỆ THỐNG ĐIỀU HÀNH VĂN PHÒNG - ĐOÀN TNCS HỒ CHÍ MINH HỌC VIỆN
    - modules/ky-thuat.html   : Giao diện độc lập Bộ phận Kỹ thuật
    - assets/css/theme.css    : Hệ màu Đoàn - CAND & hiệu ứng chuyển cảnh
    - assets/js/data-service.js : Lớp dữ liệu tập trung (sau này nối Firebase/Supabase/Server tại đây)
-   - assets/js/auth-guard.js : Khóa phân quyền, chặn tuyệt đối truy cập chéo mảng
+   - assets/js/auth-guard.js : Khóa phân quyền, chặn tuyệt đối truy cập chéo Bộ phận
    - assets/js/ui-effects.js : Hiệu ứng, Toast, Đồng hồ, Trống đồng SVG, Footer
    - assets/js/admin-app.js  : Logic trang Admin/Lãnh đạo
    - assets/js/module-app.js : Logic lõi cho 06 Bộ phận

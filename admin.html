@@ -15,16 +15,14 @@
     <!-- Overlay cho Mobile Sidebar -->
     <div id="mobile-overlay" onclick="UI.toggleSidebarMobile()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden lg:hidden"></div>
 
-    <!-- SIDEBAR TRÁI (PHONG CÁCH XANH RÊU CAND + LOGO ĐỎ CỜ) -->
+    <!-- SIDEBAR TRÁI -->
     <aside id="app-sidebar" class="cand-sidebar fixed top-0 left-0 h-screen z-50 flex flex-col justify-between text-white">
-        <!-- Nút thu gọn Sidebar (Desktop) -->
         <button onclick="UI.toggleSidebarDesktop()" title="Thu gọn / Mở rộng menu"
                 class="hidden lg:flex items-center justify-center w-7 h-7 rounded-full bg-white text-[#123E30] border border-slate-200 shadow-md absolute -right-3.5 top-20 z-50 hover:bg-amber-400 hover:text-slate-900 transition">
             <i id="sidebar-collapse-icon" class="fa-solid fa-chevron-left text-xs"></i>
         </button>
 
         <div class="flex flex-col flex-1 overflow-y-auto">
-            <!-- Khu vực Logo & Tên đơn vị (Tham khảo Ban Bộ) -->
             <div class="cand-brand-header px-3.5 py-4 text-center">
                 <div id="sidebar-logos" class="brand-logos flex items-center justify-center gap-2.5 mb-2"></div>
                 <div class="brand-subtitle">
@@ -37,7 +35,6 @@
                 </div>
             </div>
 
-            <!-- Danh mục Điều hướng -->
             <div class="p-3 space-y-1 flex-1">
                 <div class="sidebar-section-label px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">
                     Trung tâm giám sát
@@ -57,7 +54,7 @@
                 </button>
                 <button onclick="AdminApp.switchTab('committees')" data-tab="committees" class="nav-item-btn">
                     <i class="fa-solid fa-sitemap w-5 text-center text-emerald-300"></i>
-                    <span class="sidebar-text">Các mảng công việc</span>
+                    <span class="sidebar-text">Quản lý các Bộ phận</span>
                 </button>
 
                 <div class="sidebar-section-label px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">
@@ -70,7 +67,6 @@
             </div>
         </div>
 
-        <!-- Thẻ tài khoản góc trái dưới (Tham khảo Ban Bộ) -->
         <div class="p-3 border-t border-white/10 bg-black/15 space-y-2">
             <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white/10 border border-white/10">
                 <div id="sidebar-avatar-letter" class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center font-black text-sm text-white shrink-0 shadow">A</div>
@@ -89,7 +85,7 @@
     <!-- KHÔNG GIAN NỘI DUNG CHÍNH -->
     <div id="main-wrapper" class="main-wrapper">
 
-        <!-- TOP RED HEADER BAR (THAM KHẢO BAN BỘ) -->
+        <!-- TOP RED HEADER BAR -->
         <header class="cand-top-banner sticky top-0 z-30 text-white px-4 lg:px-6 py-3 no-print">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -104,7 +100,6 @@
                 </div>
 
                 <div class="flex items-center gap-2.5 shrink-0">
-                    <!-- Đồng hồ -->
                     <div class="hidden md:flex items-center gap-2 bg-black/20 border border-white/15 px-3 py-1.5 rounded-lg text-xs font-semibold">
                         <i class="fa-regular fa-clock text-amber-300"></i>
                         <span id="header-clock">00:00:00</span>
@@ -112,7 +107,6 @@
                         <span id="header-date">--/--/----</span>
                     </div>
 
-                    <!-- Chuông thông báo -->
                     <div class="relative">
                         <button onclick="AdminApp.toggleNotificationsPanel()" class="relative p-2 rounded-lg bg-white/10 hover:bg-white/20 transition" title="Thông báo từ các Bộ phận">
                             <i class="fa-solid fa-bell text-sm"></i>
@@ -127,7 +121,6 @@
                         </div>
                     </div>
 
-                    <!-- Nút Giao nhiệm vụ nhanh -->
                     <button onclick="AdminApp.openTaskModal('Thường')" class="bg-amber-400 hover:bg-amber-300 text-red-950 font-extrabold text-xs px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
                         <i class="fa-solid fa-plus-circle"></i>
                         <span class="hidden sm:inline">Giao nhiệm vụ</span>
@@ -160,11 +153,8 @@
         <!-- NỘI DUNG CÁC PHÂN HỆ -->
         <main class="flex-1 p-4 lg:p-6 space-y-6">
 
-            <!-- ===============================================================
-                 VIEW 1: DASHBOARD TỔNG QUAN
-                 =============================================================== -->
+            <!-- VIEW 1: DASHBOARD TỔNG QUAN -->
             <section id="view-dashboard" class="view-panel active-view space-y-6">
-                <!-- 4 Thẻ KPI Trọng tâm -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <div class="kpi-card p-5 border-t-4 border-t-[#005BAA]">
                         <div class="flex justify-between items-start">
@@ -227,7 +217,6 @@
                     </div>
                 </div>
 
-                <!-- Hàng Biểu đồ trực quan -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                     <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="flex items-center justify-between mb-4">
@@ -256,7 +245,6 @@
                     </div>
                 </div>
 
-                <!-- Hàng Bảng Ưu tiên & Xếp hạng 06 Bộ phận -->
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
                     <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                         <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -294,7 +282,6 @@
                             <div id="dashboard-subcommittee-ranking" class="space-y-2.5"></div>
                         </div>
 
-                        <!-- Lưu ý điều hành -->
                         <div class="bg-gradient-to-br from-[#0A2C5E] to-[#005BAA] text-white p-5 rounded-2xl shadow-md">
                             <div class="flex items-center justify-between mb-2">
                                 <div class="flex items-center gap-2 font-extrabold text-xs uppercase tracking-wider text-amber-300">
@@ -310,11 +297,8 @@
                 </div>
             </section>
 
-            <!-- ===============================================================
-                 VIEW 2: LỊCH TUẦN TỔNG HỢP
-                 =============================================================== -->
+            <!-- VIEW 2: LỊCH TUẦN TỔNG HỢP -->
             <section id="view-schedule" class="view-panel hidden space-y-5">
-                <!-- Header chỉ hiện khi in ấn -->
                 <div class="print-only-header hidden text-center mb-4">
                     <div class="text-xs font-bold uppercase">ĐOÀN TNCS HỒ CHÍ MINH HỌC VIỆN AN NINH NHÂN DÂN</div>
                     <h2 class="text-lg font-black uppercase mt-1">LỊCH CÔNG TÁC TUẦN TỔNG HỢP</h2>
@@ -339,7 +323,6 @@
                     </div>
                 </div>
 
-                <!-- Thanh chọn tuần & lọc nguồn lịch -->
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-2">
@@ -352,7 +335,6 @@
                     <div id="schedule-filter-pills" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100"></div>
                 </div>
 
-                <!-- Lưới Lịch Tuần (Thứ 2 - Chủ nhật) -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full border-collapse schedule-grid">
@@ -370,9 +352,7 @@
                 </div>
             </section>
 
-            <!-- ===============================================================
-                 VIEW 3: CÁC MẢNG CÔNG VIỆC (GIÁM SÁT & ĐÔN ĐỐC)
-                 =============================================================== -->
+            <!-- VIEW 3: CÁC BỘ PHẬN CÔNG VIỆC -->
             <section id="view-committees" class="view-panel hidden space-y-6">
                 <div class="section-hero-blue rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -387,10 +367,8 @@
                     </button>
                 </div>
 
-                <!-- Lưới 6 Thẻ Bộ phận kết nối thẳng vào modules/*.html -->
                 <div id="committees-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
-                <!-- Thanh lọc & Bảng tất cả nhiệm vụ -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -440,14 +418,12 @@
                 </div>
             </section>
 
-            <!-- ===============================================================
-                 VIEW 4: PHÂN QUYỀN & CẤP TÀI KHOẢN (THAM KHẢO BỐ CỤC BAN BỘ)
-                 =============================================================== -->
+            <!-- VIEW 4: PHÂN QUYỀN & CẤP TÀI KHOẢN -->
             <section id="view-accounts" class="view-panel hidden space-y-5">
                 <div class="section-hero-blue rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-black uppercase tracking-wide">ĐƠN VỊ & TÀI KHOẢN</h2>
-                        <p class="text-xs text-blue-100 mt-1">Quản lý các Bộ phận trực thuộc, cấp tài khoản, phân quyền truy cập và sao lưu dữ liệu.</p>
+                        <p class="text-xs text-blue-100 mt-1">Quản lý các Bộ phận trực thuộc, cấp tài khoản, phân quyền truy cập đa Bộ phận và sao lưu dữ liệu.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="AdminApp.exportBackupJSON()" class="bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold px-3.5 py-2 rounded-xl transition">
@@ -459,7 +435,6 @@
                     </div>
                 </div>
 
-                <!-- 2 Thẻ Sub-tab lớn (Tham khảo ảnh giao diện Ban Bộ) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <button id="subtab-btn-units" onclick="AdminApp.switchAccountSubTab('units')" class="p-4 rounded-2xl border-2 text-left transition cursor-pointer bg-white border-slate-200">
                         <div class="flex items-center gap-3">
@@ -484,7 +459,7 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="font-extrabold text-sm">Tài khoản hệ thống</span>
-                                    <span id="count-accounts-tab" class="text-xs font-black px-2 py-0.5 rounded-full bg-black/15">9</span>
+                                    <span id="count-accounts-tab" class="text-xs font-black px-2 py-0.5 rounded-full bg-black/15">0</span>
                                 </div>
                                 <div class="text-xs opacity-80 mt-0.5">Admin, Bí thư, Phó Bí thư & Cán bộ phụ trách</div>
                             </div>
@@ -492,7 +467,6 @@
                     </button>
                 </div>
 
-                <!-- Panel Danh sách Đơn vị / Bộ phận -->
                 <div id="panel-units-list" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -500,8 +474,8 @@
                                 <tr>
                                     <th class="px-4 py-3 text-center w-12">STT</th>
                                     <th class="px-4 py-3">Tên Bộ phận & Đường dẫn file</th>
-                                    <th class="px-4 py-3">Cán bộ phụ trách</th>
-                                    <th class="px-4 py-3 text-center">Tài khoản được cấp</th>
+                                    <th class="px-4 py-3">Phụ trách chính & Hỗ trợ</th>
+                                    <th class="px-4 py-3 text-center">Tài khoản được phân</th>
                                     <th class="px-4 py-3 text-center">Liên kết</th>
                                 </tr>
                             </thead>
@@ -510,7 +484,6 @@
                     </div>
                 </div>
 
-                <!-- Panel Danh sách Tài khoản (Tham khảo giao diện Ban Bộ) -->
                 <div id="panel-accounts-list" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-slate-200 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -518,7 +491,7 @@
                                 <div class="w-9 h-9 rounded-xl bg-[#005BAA] text-white flex items-center justify-center"><i class="fa-solid fa-users-gear"></i></div>
                                 <div>
                                     <div class="font-extrabold text-sm text-slate-800">Danh sách tài khoản điều hành & chuyên môn</div>
-                                    <div class="text-[11px] text-slate-500">Mỗi tài khoản Bộ phận chỉ thao tác độc lập trong mảng được phân</div>
+                                    <div class="text-[11px] text-slate-500">Hỗ trợ phân quyền đa Bộ phận: mỗi Bộ phận duy nhất 01 Phụ trách chính và tùy chỉnh quyền cho người hỗ trợ</div>
                                 </div>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
@@ -555,7 +528,6 @@
                     </div>
                 </div>
 
-                <!-- Hàng dưới: Sửa thông tin cá nhân + Nhật ký hệ thống -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="flex items-center gap-2.5 mb-4">
@@ -599,14 +571,10 @@
             </section>
         </main>
 
-        <!-- FOOTER CHUẨN BAN THANH NIÊN CAND -->
         <div id="app-footer"></div>
     </div>
 
-    <!-- =======================================================================
-         CÁC MODAL HỆ THỐNG (GIAO VIỆC, BÚT PHÊ, LỊCH TUẦN, CẤP TÀI KHOẢN)
-         ======================================================================= -->
-    <!-- Modal Giao nhiệm vụ -->
+    <!-- MODAL GIAO NHIỆM VỤ -->
     <div id="modal-task" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
         <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-[#0A3370] to-[#005BAA] px-5 py-4 text-white flex justify-between items-center">
@@ -648,7 +616,7 @@
         </div>
     </div>
 
-    <!-- Modal Bút phê chỉ đạo & Phê duyệt -->
+    <!-- MODAL BÚT PHÊ CHỈ ĐẠO & PHÊ DUYỆT -->
     <div id="modal-directive" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
         <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-[#8F0B1A] to-[#B71224] px-5 py-4 text-white flex justify-between items-center">
@@ -686,7 +654,7 @@
         </div>
     </div>
 
-    <!-- Modal Thêm Lịch tuần -->
+    <!-- MODAL THÊM LỊCH TUẦN -->
     <div id="modal-schedule" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
         <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-[#0A3370] to-[#005BAA] px-5 py-4 text-white flex justify-between items-center">
@@ -746,18 +714,18 @@
         </div>
     </div>
 
-    <!-- Modal Cấp / Sửa tài khoản -->
+    <!-- MODAL CẤP / SỬA TÀI KHOẢN (PHÂN QUYỀN ĐA BỘ PHẬN) -->
     <div id="modal-account" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
-        <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
+        <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-[#123E30] to-[#1B5441] px-5 py-4 text-white flex justify-between items-center">
                 <h3 id="modal-account-title" class="font-extrabold text-sm uppercase tracking-wide">
                     <i class="fa-solid fa-user-plus mr-2 text-amber-300"></i>Cấp tài khoản & Phân quyền mới
                 </h3>
                 <button onclick="AdminApp.closeAccountModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form id="form-account" onsubmit="AdminApp.handleSaveAccount(event)" class="p-5 space-y-3.5">
+            <form id="form-account" onsubmit="AdminApp.handleSaveAccount(event)" class="p-5 space-y-3.5 max-h-[84vh] overflow-y-auto">
                 <input type="hidden" id="acc-edit-id" value="">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tên đăng nhập <span class="text-rose-500">*</span></label>
                         <input id="acc-username" type="text" required placeholder="vd: canbo_thammuu" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
@@ -771,7 +739,7 @@
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Họ và tên cán bộ <span class="text-rose-500">*</span></label>
                     <input id="acc-fullname" type="text" required placeholder="VD: Nguyễn Văn A" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Chức vụ / Cấp bậc</label>
                         <input id="acc-ranktitle" type="text" placeholder="Thành viên Bộ phận..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
@@ -784,17 +752,20 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nhóm quyền truy cập <span class="text-rose-500">*</span></label>
                     <select id="acc-role" onchange="AdminApp.handleRoleSelectChange()" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
-                        <option value="module">Cán bộ Bộ phận (Chỉ thao tác mảng được phân)</option>
+                        <option value="module">Cán bộ Bộ phận (Phân quyền theo 01 hoặc nhiều Bộ phận)</option>
                         <option value="bithu">Bí thư Đoàn Học viện (Điều hành & Chỉ đạo)</option>
                         <option value="phobithu">Phó Bí thư Đoàn Học viện (Điều hành & Chỉ đạo)</option>
                         <option value="admin">Admin Văn phòng (Quản trị toàn hệ thống)</option>
                     </select>
                 </div>
-                <div id="acc-committee-wrap">
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Gắn vào Bộ phận chuyên môn <span class="text-rose-500">*</span></label>
-                    <select id="acc-committee" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs"></select>
+                <div id="acc-committee-wrap" class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                        <label class="block text-xs font-bold text-slate-700 uppercase">Phân công Bộ phận chuyên môn <span class="text-rose-500">*</span></label>
+                        <span class="text-[11px] text-slate-500">Có thể chọn nhiều Bộ phận • Mỗi Bộ phận tối đa 01 Phụ trách chính</span>
+                    </div>
+                    <div id="acc-assignments-list" class="space-y-2"></div>
                 </div>
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 sticky bottom-0 bg-white">
                     <button type="button" onclick="AdminApp.closeAccountModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-xs font-bold">Hủy</button>
                     <button id="btn-save-account" type="submit" class="px-5 py-2 rounded-xl bg-[#123E30] hover:bg-[#0C2B21] text-white text-xs font-extrabold shadow">Tạo tài khoản</button>
                 </div>

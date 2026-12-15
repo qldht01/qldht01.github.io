@@ -30,7 +30,7 @@
                 </div>
             </div>
 
-            <!-- Nhãn định danh mảng đang làm việc -->
+            <!-- Nhãn định danh Bộ phận đang làm việc -->
             <div class="sidebar-text mx-3 mt-3 p-2.5 rounded-xl bg-amber-400/15 border border-amber-300/35 text-center">
                 <div class="text-[10px] uppercase tracking-widest text-amber-200 font-bold">Không gian chuyên môn</div>
                 <div id="module-badge-title" class="text-xs font-black text-white mt-0.5">BỘ PHẬN THAM MƯU, TỔNG HỢP</div>
@@ -42,7 +42,7 @@
                 </div>
                 <button onclick="ModuleApp.switchTab('dashboard')" data-tab="dashboard" class="nav-item-btn active">
                     <i class="fa-solid fa-chart-pie w-5 text-center text-amber-300"></i>
-                    <span class="sidebar-text flex-1">Dashboard mảng</span>
+                    <span class="sidebar-text flex-1">Dashboard Bộ phận</span>
                     <span id="m-notif-dot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                 </button>
                 <button onclick="ModuleApp.switchTab('schedule')" data-tab="schedule" class="nav-item-btn">
@@ -136,10 +136,10 @@
                     </div>
                 </div>
 
-                <!-- 4 KPI Cards của riêng mảng -->
+                <!-- 4 KPI Cards của riêng Bộ phận -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <div class="kpi-card p-5 border-t-4 border-t-[#005BAA]">
-                        <div class="text-[11px] font-extrabold uppercase text-slate-500">Tổng nhiệm vụ mảng</div>
+                        <div class="text-[11px] font-extrabold uppercase text-slate-500">Tổng nhiệm vụ Bộ phận</div>
                         <div class="text-3xl font-black text-[#005BAA] mt-2" id="m-kpi-total">0</div>
                         <div class="text-xs text-slate-500 mt-2">Đầu việc đang theo dõi</div>
                     </div>
@@ -160,7 +160,7 @@
                     </div>
                 </div>
 
-                <!-- Bảng nhiệm vụ mảng + Cột phải biểu đồ & chỉ đạo -->
+                <!-- Bảng nhiệm vụ Bộ phận + Cột phải biểu đồ & chỉ đạo -->
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
                     <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
@@ -198,7 +198,7 @@
                     <div class="xl:col-span-4 space-y-5">
                         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                             <h3 class="text-sm font-extrabold uppercase text-slate-800 mb-3">
-                                <i class="fa-solid fa-chart-pie text-[#005BAA] mr-1.5"></i>Biểu đồ tiến độ mảng
+                                <i class="fa-solid fa-chart-pie text-[#005BAA] mr-1.5"></i>Biểu đồ tiến độ Bộ phận
                             </h3>
                             <div class="h-52">
                                 <canvas id="module-status-chart"></canvas>
@@ -219,7 +219,7 @@
             </section>
 
             <!-- ===============================================================
-                 TAB 2: LỊCH TUẦN CHUNG (XEM TOÀN ĐOÀN & LÃNH ĐẠO CHỈ ĐỌC + ĐĂNG KÝ LỊCH MẢNG)
+                 TAB 2: LỊCH TUẦN CHUNG (XEM TOÀN ĐOÀN & LÃNH ĐẠO CHỈ ĐỌC + ĐĂNG KÝ LỊCH BỘ PHẬN)
                  =============================================================== -->
             <section id="view-schedule" class="view-panel hidden space-y-5">
                 <div class="section-hero-blue rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4 no-print">
@@ -270,7 +270,7 @@
             </section>
 
             <!-- ===============================================================
-                 TAB 3: KHU VỰC PHÁT TRIỂN CHỨC NĂNG CHUYÊN MÔN RIÊNG CỦA MẢNG
+                 TAB 3: KHU VỰC PHÁT TRIỂN CHỨC NĂNG CHUYÊN MÔN RIÊNG CỦA BỘ PHẬN
                  (Đồng chí sẽ bổ sung code nghiệp vụ chi tiết của Bộ phận Tham mưu, tổng hợp tại đây)
                  =============================================================== -->
             <section id="view-specialty" class="view-panel hidden space-y-5">
@@ -340,7 +340,7 @@
         </div>
     </div>
 
-    <!-- Modal Thêm nhiệm vụ nội bộ mảng -->
+    <!-- Modal Thêm nhiệm vụ nội bộ Bộ phận -->
     <div id="modal-my-task" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
         <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-[#123E30] to-[#1B5441] px-5 py-4 text-white flex justify-between items-center">
@@ -377,7 +377,7 @@
         </div>
     </div>
 
-    <!-- Modal Đăng ký Lịch tuần của riêng mảng -->
+    <!-- Modal Đăng ký Lịch tuần của riêng Bộ phận -->
     <div id="modal-my-schedule" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
         <div class="modal-box bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-r from-[#0A3370] to-[#005BAA] px-5 py-4 text-white flex justify-between items-center">
