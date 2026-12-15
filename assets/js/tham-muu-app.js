@@ -72,7 +72,7 @@ const ThamMuuApp = {
                     <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#005BAA] bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> Không gian Văn thư • OCR Thông minh • Lưu trữ số
                     </div>
-                    <h3 class="text-lg sm:text-xl font-black text-slate-800 mt-1.5">Quản lý Hồ sơ Tham mưu, Tổng hợp & Chống thất thoát</h3>
+                    <h3 class="text-lg sm:text-xl font-black text-slate-800 mt-1.5">Quản lý Hồ sơ Tham mưu, Tổng hợp</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Tự động quét OCR điền trường và tách đầu việc tổng hợp từ PDF/Word/Ảnh, lưu đa phiên bản và tìm kiếm toàn văn.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -879,7 +879,7 @@ const ThamMuuApp = {
             } else {
                 UI.toast(file ? "Đã lưu hồ sơ & tệp lên kho lưu trữ thành công!" : "Đã lưu hồ sơ nhập thủ công thành công!", "success");
             }
-            
+
         } catch (err) {
             console.error(err);
             UI.toast(err.message || "Có lỗi khi lưu hồ sơ!", "error");
