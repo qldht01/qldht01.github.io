@@ -1106,17 +1106,17 @@ const ToChucSortAndClean = {
 
             el.innerHTML = `
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-                <div class="text-[11px] font-bold text-slate-500 uppercase">Hồ sơ Kết nạp (-NQ/ĐTN)</div>
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Kết nạp Đảng</div>
                 <div class="mt-1.5 flex items-baseline justify-between">
                     <span class="text-2xl font-black text-[#0F766E]">${ketNapCount}</span>
-                    <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">Giới thiệu Đảng</span>
+                    <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">Đoàn viên</span>
                 </div>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-                <div class="text-[11px] font-bold text-slate-500 uppercase">Chuyển chính thức (-NX/ĐTN)</div>
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Chuyển Đảng chính thức</div>
                 <div class="mt-1.5 flex items-baseline justify-between">
                     <span class="text-2xl font-black text-[#005BAA]">${chuyenCount}</span>
-                    <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Nhận xét ĐV dự bị</span>
+                    <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Đảng viên dự bị</span>
                 </div>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -1127,7 +1127,7 @@ const ToChucSortAndClean = {
                 </div>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-                <div class="text-[11px] font-bold text-slate-500 uppercase">Đã cấp số (-NQ / -NX)</div>
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Đã cấp số</div>
                 <div class="mt-1.5 flex items-baseline justify-between">
                     <span class="text-2xl font-black text-emerald-700">${issuedCount}</span>
                     <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Trên ${this.records.length} hồ sơ</span>
