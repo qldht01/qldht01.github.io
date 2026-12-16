@@ -243,6 +243,11 @@ const ModuleApp = {
                             ${t.urgedCount > 0 ? `<span class="pulse-urgent text-[10px] font-bold bg-rose-600 text-white px-2 py-0.5 rounded-full"><i class="fa-solid fa-bell mr-1"></i>Lãnh đạo đôn đốc (${t.urgedCount})</span>` : ""}
                         </div>
                         <div class="font-bold text-slate-800 text-sm">${this.esc(t.title)}</div>
+                        ${(t.assignee || t.leaderName) ? `
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                ${t.assignee ? `<span class="text-[10.5px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md"><i class="fa-solid fa-user text-[#005BAA] mr-1"></i>Phụ trách: ${this.esc(t.assignee)}</span>` : ""}
+                                ${t.leaderName ? `<span class="text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md" title="Đã tự động đồng bộ lên Lịch tuần Lãnh đạo"><i class="fa-solid fa-user-tie mr-1"></i>LĐ phụ trách: ${this.esc(t.leaderName)} <i class="fa-solid fa-calendar-check ml-1 text-emerald-600"></i></span>` : ""}
+                            </div>` : ""}
                         ${t.description ? `<div class="text-xs text-slate-500 mt-0.5">${this.esc(t.description)}</div>` : ""}
                         ${t.evidenceLink ? `
                             <div class="mt-1">
@@ -399,14 +404,105 @@ const ModuleApp = {
     // =========================================================================
     // THÊM MỚI, ĐỔI TÊN / SỬA & XÓA NHIỆM VỤ BỘ PHẬN
     // =========================================================================
+    ensureTaskPeopleFields() {
+        const form = document.getElementById("form-my-task");
+        if (!form) return;
+
+        // Lấy danh sách Bí thư / Phó Bí thư hiện có trong hệ thống
+        const users = DataService.getUsers ? DataService.getUsers() : [];
+        const leaders = users.filter(u => (u.role === "bithu" || u.role === "phobithu") && u.status !== "locked");
+        const leaderOptions = leaders.length > 0
+            ? leaders.map(u => {
+                const roleLbl = u.role === "bithu" ? "Bí thư" : "Phó Bí thư";
+                const display = DataService.formatOfficerName ? DataService.formatOfficerName(u) : u.fullName;
+                return `<option value="${u.role}|${this.esc(display)}">${roleLbl}: ${this.esc(display)}</option>`;
+            }).join("")
+            : `<option value="bithu|Bí thư Đoàn Học viện">Bí thư Đoàn Học viện</option>
+               <option value="phobithu|Phó Bí thư Đoàn Học viện">Phó Bí thư Đoàn Học viện</option>`;
+
+        let box = document.getElementById("my-task-people-box");
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "my-task-people-box";
+            box.className = "space-y-2.5 pt-1";
+            box.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Người phụ trách thực hiện</label>
+                        <input id="my-task-assignee" type="text" placeholder="Họ tên cán bộ trực tiếp làm..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Lãnh đạo phụ trách (tùy chọn)</label>
+                        <select id="my-task-leader" onchange="ModuleApp.toggleLeaderScheduleRow()" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white"></select>
+                    </div>
+                </div>
+                <div id="my-task-leader-sched-row" class="hidden p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-rose-800 uppercase mb-1"><i class="fa-solid fa-calendar-check mr-1"></i>Buổi hiển thị trên Lịch Lãnh đạo</label>
+                        <select id="my-task-leader-session" class="w-full border border-rose-200 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                            <option value="Sáng">Buổi Sáng</option>
+                            <option value="Chiều">Buổi Chiều</option>
+                            <option value="Tối">Buổi Tối</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-rose-800 uppercase mb-1">Địa điểm / Khung giờ (nếu có)</label>
+                        <input id="my-task-leader-loc" type="text" placeholder="VD: 08:00 • Hội trường lớn" class="w-full border border-rose-200 bg-white rounded-lg px-2.5 py-1.5 text-xs">
+                    </div>
+                </div>`;
+            const footer = form.querySelector(".border-t");
+            form.insertBefore(box, footer || null);
+        }
+
+        const sel = document.getElementById("my-task-leader");
+        if (sel) {
+            sel.innerHTML = `<option value="">-- Không có (Bỏ qua) --</option>` + leaderOptions;
+        }
+    },
+
+    toggleLeaderScheduleRow() {
+        const val = document.getElementById("my-task-leader")?.value || "";
+        const row = document.getElementById("my-task-leader-sched-row");
+        if (row) row.classList.toggle("hidden", !val);
+    },
+
+    syncTaskToLeaderSchedule(task) {
+        const linkedId = `sch-task-${task.id}`;
+        let schedules = DataService.getSchedules().filter(s => String(s.id) !== linkedId);
+
+        if (task.leaderCategory && task.leaderName && task.deadline) {
+            schedules.push({
+                id: linkedId,
+                title: `[Chỉ đạo nhiệm vụ] ${task.title}`,
+                date: task.deadline,
+                session: task.leaderSession || "Sáng",
+                timeRange: "Theo hạn nhiệm vụ",
+                location: task.leaderLocation || `Bộ phận ${this.committee.shortName}`,
+                category: task.leaderCategory, // "bithu" hoặc "phobithu"
+                ownerLabel: task.leaderCategory === "bithu" ? "Lịch Bí thư" : "Lịch Phó Bí thư",
+                leadPerson: task.leaderName,
+                participants: task.assignee ? `Phụ trách thực hiện: ${task.assignee}` : "",
+                note: `Tự động đồng bộ từ nhiệm vụ Bộ phận ${this.committee.shortName}${task.description ? ` — ${task.description}` : ""}`,
+                sourceTaskId: task.id,
+                createdBy: this.currentUser.username
+            });
+        }
+        DataService.saveSchedules(schedules);
+    },
+
     openMyTaskModal() {
         if (!this.can("create_task")) {
             UI.toast("Tài khoản của đồng chí không được cấp quyền thêm đầu việc tại bộ phận này.", "warning");
             return;
         }
         this.editingTaskId = null;
+        this.ensureTaskPeopleFields();
         document.getElementById("form-my-task").reset();
         document.getElementById("my-task-deadline").value = getTodayOffset(4);
+        document.getElementById("my-task-assignee").value =
+            (DataService.getCommitteeLeadName && DataService.getCommitteeLeadName(this.committeeId)) || this.currentUser.fullName;
+        document.getElementById("my-task-leader").value = "";
+        this.toggleLeaderScheduleRow();
 
         const titleEl = document.querySelector("#modal-my-task h3");
         if (titleEl) {
@@ -427,10 +523,22 @@ const ModuleApp = {
         if (!task) return;
 
         this.editingTaskId = task.id;
+        this.ensureTaskPeopleFields();
         document.getElementById("my-task-title").value = task.title || "";
         document.getElementById("my-task-desc").value = task.description || "";
         document.getElementById("my-task-deadline").value = task.deadline || getTodayOffset(4);
         document.getElementById("my-task-priority").value = task.priority || "Thường";
+        document.getElementById("my-task-assignee").value = task.assignee || "";
+
+        const leaderSel = document.getElementById("my-task-leader");
+        const targetVal = task.leaderCategory && task.leaderName ? `${task.leaderCategory}|${task.leaderName}` : "";
+        if (targetVal && ![...leaderSel.options].some(o => o.value === targetVal)) {
+            leaderSel.insertAdjacentHTML("beforeend", `<option value="${this.esc(targetVal)}">${this.esc(task.leaderName)}</option>`);
+        }
+        leaderSel.value = targetVal;
+        document.getElementById("my-task-leader-session").value = task.leaderSession || "Sáng";
+        document.getElementById("my-task-leader-loc").value = task.leaderLocation || "";
+        this.toggleLeaderScheduleRow();
 
         const titleEl = document.querySelector("#modal-my-task h3");
         if (titleEl) {
@@ -454,8 +562,12 @@ const ModuleApp = {
         const description = document.getElementById("my-task-desc").value.trim();
         const deadline = document.getElementById("my-task-deadline").value;
         const priority = document.getElementById("my-task-priority").value;
+        const assignee = (document.getElementById("my-task-assignee")?.value || "").trim();
+        const leaderRaw = document.getElementById("my-task-leader")?.value || "";
+        const [leaderCategory, leaderName] = leaderRaw ? leaderRaw.split("|") : ["", ""];
+        const leaderSession = document.getElementById("my-task-leader-session")?.value || "Sáng";
+        const leaderLocation = (document.getElementById("my-task-leader-loc")?.value || "").trim();
 
-        // Chế độ ĐỔI TÊN / SỬA nhiệm vụ đã có
         if (this.editingTaskId !== null) {
             if (!this.isLeadOrSupervisor() && !this.can("create_task")) {
                 UI.toast("Đồng chí không có quyền sửa nhiệm vụ tại bộ phận này.", "error");
@@ -464,25 +576,28 @@ const ModuleApp = {
             const task = tasks.find(t => String(t.id) === String(this.editingTaskId));
             if (!task) return;
 
-            const oldTitle = task.title;
             task.title = title;
             task.description = description;
             task.deadline = deadline;
             task.priority = priority;
+            task.assignee = assignee;
+            task.leaderCategory = leaderCategory;
+            task.leaderName = leaderName;
+            task.leaderSession = leaderSession;
+            task.leaderLocation = leaderLocation;
 
             DataService.saveTasks(tasks);
-            DataService.addLog(
-                this.currentUser.fullName,
-                "Sửa thông tin nhiệm vụ",
-                oldTitle !== title ? `"${oldTitle}" → "${title}"` : title
-            );
+            this.syncTaskToLeaderSchedule(task);
+            DataService.addLog(this.currentUser.fullName, "Sửa thông tin nhiệm vụ", title);
             this.closeMyTaskModal();
             this.renderDashboard();
-            UI.toast("Đã lưu thay đổi thông tin nhiệm vụ!", "success");
+            UI.toast(
+                leaderCategory ? "Đã cập nhật nhiệm vụ & tự động đồng bộ Lịch tuần Lãnh đạo!" : "Đã lưu thay đổi thông tin nhiệm vụ!",
+                "success"
+            );
             return;
         }
 
-        // Chế độ THÊM nhiệm vụ mới
         if (!this.can("create_task")) {
             UI.toast("Đồng chí không có quyền thêm đầu việc tại bộ phận này.", "error");
             return;
@@ -496,6 +611,11 @@ const ModuleApp = {
             status: "Đang thực hiện",
             priority,
             progress: 10,
+            assignee,
+            leaderCategory,
+            leaderName,
+            leaderSession,
+            leaderLocation,
             assignedBy: `${this.currentUser.fullName} (Đề xuất bộ phận)`,
             evidenceNote: "",
             evidenceLink: "",
@@ -504,10 +624,14 @@ const ModuleApp = {
         };
         tasks.unshift(newTask);
         DataService.saveTasks(tasks);
-        DataService.addLog(this.currentUser.fullName, "Thêm đầu việc nội bộ bộ phận", title);
+        this.syncTaskToLeaderSchedule(newTask);
+        DataService.addLog(this.currentUser.fullName, "Thêm đầu việc bộ phận", title);
         this.closeMyTaskModal();
         this.renderDashboard();
-        UI.toast("Đã thêm nhiệm vụ mới vào danh sách của Bộ phận.", "success");
+        UI.toast(
+            leaderCategory ? "Đã thêm nhiệm vụ & tự động đưa lên Lịch tuần Lãnh đạo!" : "Đã thêm nhiệm vụ mới vào danh sách của Bộ phận.",
+            "success"
+        );
     },
 
     deleteMyTask(taskId) {
@@ -521,8 +645,13 @@ const ModuleApp = {
 
         if (!confirm(`Đồng chí có chắc chắn muốn xóa nhiệm vụ:\n"${task.title}"?`)) return;
 
-        const remaining = tasks.filter(t => String(t.id) !== String(taskId));
-        DataService.saveTasks(remaining);
+        DataService.saveTasks(tasks.filter(t => String(t.id) !== String(taskId)));
+        // Gỡ luôn thẻ lịch tự động (nếu có) khỏi Lịch tuần Lãnh đạo
+        const linkedId = `sch-task-${task.id}`;
+        const curScheds = DataService.getSchedules();
+        if (curScheds.some(s => String(s.id) === linkedId)) {
+            DataService.saveSchedules(curScheds.filter(s => String(s.id) !== linkedId));
+        }
         DataService.addLog(this.currentUser.fullName, "Xóa nhiệm vụ bộ phận", task.title);
         this.renderDashboard();
         UI.toast("Đã xóa nhiệm vụ khỏi danh sách.", "info");
@@ -602,11 +731,13 @@ const ModuleApp = {
                         const badgeInline = st.badgeBg ? `background:${st.badgeBg};` : "";
                         return `
                         <div class="schedule-event-chip p-2.5 rounded-lg border border-slate-200/80 shadow-sm ${st.border} ${st.bg}" style="${borderInline}">
-                            <div class="flex items-center justify-between gap-1 mb-1">
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${st.badge}" style="${badgeInline}">${st.label}</span>
-                                ${canDelete
-                                    ? `<button onclick="ModuleApp.deleteMySchedule('${item.id}')" title="Xóa lịch bộ phận" class="text-slate-400 hover:text-rose-600 text-xs no-print"><i class="fa-solid fa-trash-can"></i></button>`
-                                    : `<span title="Lịch chung chỉ xem để phối hợp" class="text-[10px] text-slate-400 no-print"><i class="fa-solid fa-eye"></i></span>`}
+                            <div class="flex items-center gap-1.5 no-print">
+                                    <button onclick="ModuleApp.openScheduleDetailModal('${String(item.id).replace(/'/g, "")}')" title="Xem chi tiết lịch công tác" class="text-slate-400 hover:text-[#005BAA] text-xs transition">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                    ${canDelete
+                                        ? `<button onclick="ModuleApp.deleteMySchedule('${String(item.id).replace(/'/g, "")}')" title="Xóa lịch bộ phận" class="text-slate-400 hover:text-rose-600 text-xs transition"><i class="fa-solid fa-trash-can"></i></button>`
+                                        : ""}
                             </div>
                             <div class="text-xs font-extrabold text-slate-800 leading-snug">${this.esc(item.title)}</div>
                             <div class="text-[11px] text-slate-600 mt-1 space-y-0.5">
@@ -685,6 +816,50 @@ const ModuleApp = {
         DataService.saveSchedules(schedules);
         this.renderSharedSchedule();
         UI.toast("Đã xóa lịch hoạt động.", "info");
+    },
+
+    openScheduleDetailModal(id) {
+        const item = DataService.getSchedules().find(s => String(s.id) === String(id));
+        if (!item) return;
+
+        if (!document.getElementById("modal-schedule-detail")) {
+            const wrap = document.createElement("div");
+            wrap.id = "modal-schedule-detail";
+            wrap.className = "hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4";
+            wrap.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
+                    <div class="bg-[#005BAA] px-5 py-3.5 text-white flex items-center justify-between">
+                        <h3 class="font-extrabold text-sm uppercase flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-day text-amber-300"></i> Chi tiết Lịch công tác
+                        </h3>
+                        <button onclick="document.getElementById('modal-schedule-detail').classList.add('hidden')" class="text-white/80 hover:text-white">
+                            <i class="fa-solid fa-xmark text-lg"></i>
+                        </button>
+                    </div>
+                    <div id="modal-schedule-detail-body" class="p-5 space-y-3 text-xs text-slate-700"></div>
+                    <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+                        <button onclick="document.getElementById('modal-schedule-detail').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">Đóng</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(wrap);
+        }
+
+        const st = UI.getScheduleStyle(item.category);
+        const badgeInline = st.badgeBg ? `background:${st.badgeBg};` : "";
+        document.getElementById("modal-schedule-detail-body").innerHTML = `
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${st.badge}" style="${badgeInline}">${st.label}</span>
+                <span class="text-[11px] font-bold text-slate-500">${UI.formatDateVN(item.date)} • Buổi ${this.esc(item.session)}</span>
+            </div>
+            <div class="text-base font-extrabold text-slate-900 leading-snug">${this.esc(item.title)}</div>
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2">
+                <div><i class="fa-regular fa-clock text-[#005BAA] w-5"></i><strong>Thời gian:</strong> ${this.esc(item.timeRange || "—")}</div>
+                <div><i class="fa-solid fa-location-dot text-rose-600 w-5"></i><strong>Địa điểm:</strong> ${this.esc(item.location || "—")}</div>
+                <div><i class="fa-solid fa-user-tie text-emerald-700 w-5"></i><strong>Chủ trì / Lãnh đạo:</strong> ${this.esc(item.leadPerson || "—")}</div>
+                ${item.participants ? `<div><i class="fa-solid fa-users text-indigo-600 w-5"></i><strong>Phối hợp / Thực hiện:</strong> ${this.esc(item.participants)}</div>` : ""}
+                ${item.note ? `<div class="pt-2 border-t border-slate-200"><strong>Ghi chú:</strong> ${this.esc(item.note)}</div>` : ""}
+            </div>`;
+        document.getElementById("modal-schedule-detail").classList.remove("hidden");
     },
 
     // =========================================================================
