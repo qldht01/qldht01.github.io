@@ -114,7 +114,7 @@ const ToChucApp = {
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="flex flex-wrap items-center gap-1.5 p-2.5 border-b border-slate-200 bg-slate-50/70">
                     <button id="tc-tab-party" onclick="ToChucApp.switchTab('party')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition">
-                        <i class="fa-solid fa-star text-rose-600"></i>1. Phát triển Đảng (Hồ sơ giấy)
+                        <i class="fa-solid fa-star text-rose-600"></i>1. Phát triển Đảng
                         <span id="tc-badge-party" class="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700">0</span>
                     </button>
                     <button id="tc-tab-decisions" onclick="ToChucApp.switchTab('decisions')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition">
