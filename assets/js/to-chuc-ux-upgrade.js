@@ -538,19 +538,80 @@ const ToChucUxUpgrade = {
         if (typeof origRenderShell === "function") {
             ToChucApp.renderShell = function (host) {
                 origRenderShell.call(this, host);
+
+                // 1. Rút gọn tiêu đề (không rớt chữ "Đoàn") & bỏ dòng "Đảng viên dự bị"
                 const h2 = host.querySelector("h2");
-                if (h2 && h2.textContent.includes("Sổ vào số Quyết định tập trung")) {
-                    h2.textContent = "Phát triển Đảng (2 Sổ riêng) & Quản lý Tổ chức Đoàn";
+                if (h2) {
+                    h2.textContent = "Phát triển Đảng & Tổ chức Đoàn";
+                    h2.className = "text-lg sm:text-xl font-black tracking-tight leading-snug";
+                    if (h2.parentElement) h2.parentElement.classList.add("min-w-0", "flex-1");
+                    const descEl = h2.nextElementSibling;
+                    if (descEl && descEl.tagName === "P") {
+                        descEl.innerHTML = `Kiểm tra hồ sơ • Cấp số văn bản • Quản lý Chi đoàn & CLB`;
+                    }
                 }
+
+                // 2. Gom cụm nút bên phải thành 2 hàng căn phải, phân tầng màu rõ ràng
                 const btnGroup = host.querySelector(".flex.flex-wrap.items-center.gap-2");
-                if (btnGroup && !document.getElementById("tc-btn-send-draft-top")) {
-                    const sendBtn = document.createElement("button");
-                    sendBtn.id = "tc-btn-send-draft-top";
-                    sendBtn.className = "px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-red-950 text-xs font-extrabold shadow transition";
-                    sendBtn.innerHTML = `<i class="fa-solid fa-paper-plane mr-1.5"></i>Gửi Tham mưu cấp số`;
-                    sendBtn.onclick = () => ToChucUxUpgrade.openSendDraftModal();
-                    btnGroup.insertBefore(sendBtn, btnGroup.lastElementChild);
+                if (btnGroup) {
+                    const headerRow = btnGroup.parentElement;
+                    if (headerRow) {
+                        headerRow.classList.remove("md:flex-row", "md:items-center");
+                        headerRow.classList.add("lg:flex-row", "lg:items-center");
+                    }
+
+                    const existingBtns = [...btnGroup.querySelectorAll("button")].filter(b => b.id !== "tc-btn-send-draft-top");
+                    const btnKetNap = existingBtns.find(b => /kết nạp/i.test(b.textContent));
+                    const btnChuyen = existingBtns.find(b => /chuyển chính thức/i.test(b.textContent));
+                    const btnImport = existingBtns.find(b => /nhập\s*sổ|file/i.test(b.textContent));
+                    const btnReload = existingBtns.find(b => b.querySelector(".fa-rotate-right, .fa-rotate") || /tải lại/i.test(b.title || ""));
+
+                    let btnSend = document.getElementById("tc-btn-send-draft-top");
+                    if (!btnSend) {
+                        btnSend = document.createElement("button");
+                        btnSend.id = "tc-btn-send-draft-top";
+                        btnSend.onclick = () => ToChucUxUpgrade.openSendDraftModal();
+                    }
+
+                    const baseCls = "whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-1.5";
+                    if (btnKetNap) {
+                        btnKetNap.className = `${baseCls} bg-amber-400 hover:bg-amber-300 text-slate-900 shadow`;
+                        btnKetNap.innerHTML = `<i class="fa-solid fa-plus"></i>Kết nạp Đảng`;
+                    }
+                    if (btnChuyen) {
+                        btnChuyen.className = `${baseCls} bg-white/15 hover:bg-white/25 border border-white/30 text-white`;
+                        btnChuyen.innerHTML = `<i class="fa-solid fa-plus"></i>Chuyển chính thức`;
+                    }
+                    if (btnSend) {
+                        btnSend.className = `${baseCls} bg-white/10 hover:bg-white/20 border border-amber-300/60 text-amber-200`;
+                        btnSend.innerHTML = `<i class="fa-solid fa-paper-plane"></i>Gửi Tham mưu cấp số`;
+                    }
+                    if (btnImport) {
+                        btnImport.className = `${baseCls} bg-sky-500/20 hover:bg-sky-500/35 border border-sky-300/45 text-sky-100`;
+                        btnImport.innerHTML = `<i class="fa-solid fa-file-import"></i>Nhập sổ giấy`;
+                    }
+                    if (btnReload) {
+                        btnReload.className = "w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs transition inline-flex items-center justify-center shrink-0";
+                    }
+
+                    const used = new Set([btnKetNap, btnChuyen, btnSend, btnImport, btnReload].filter(Boolean));
+                    const extras = existingBtns.filter(b => !used.has(b));
+
+                    btnGroup.className = "flex flex-col items-start lg:items-end gap-2 shrink-0";
+                    btnGroup.innerHTML = "";
+
+                    const rowPrimary = document.createElement("div");
+                    rowPrimary.className = "flex flex-wrap items-center lg:justify-end gap-2";
+                    [btnKetNap, btnChuyen, btnReload].filter(Boolean).forEach(b => rowPrimary.appendChild(b));
+
+                    const rowTools = document.createElement("div");
+                    rowTools.className = "flex flex-wrap items-center lg:justify-end gap-2";
+                    [btnSend, btnImport, ...extras].filter(Boolean).forEach(b => rowTools.appendChild(b));
+
+                    btnGroup.appendChild(rowPrimary);
+                    if (rowTools.children.length > 0) btnGroup.appendChild(rowTools);
                 }
+
                 ToChucUxUpgrade._renameTab2ToPartyBook();
             };
         }

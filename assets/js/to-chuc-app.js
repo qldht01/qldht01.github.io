@@ -87,7 +87,7 @@ const ToChucApp = {
                     <div>
                         <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide uppercase mb-2">
                             <i class="fa-solid fa-users-gear text-amber-300"></i>
-                            Bộ phận Tổ chức cán bộ • Quản lý Hồ sơ & Sổ cấp số
+                            Bộ phận Tổ chức cán bộ
                         </div>
                         <h2 class="text-lg sm:text-xl font-black tracking-tight">Phát triển Đảng & Sổ vào số Quyết định tập trung</h2>
                         <p class="text-xs text-teal-100 mt-1">Kiểm tra hồ sơ, Tự động cấp số và Quản lý Đảng viên dự bị</p>
