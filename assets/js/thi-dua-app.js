@@ -90,10 +90,10 @@ const ThiDuaApp = {
             <div class="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#EA580C] rounded-2xl p-4 sm:p-5 text-white shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                 <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider text-amber-100 flex items-center gap-1.5">
-                        <i class="fa-solid fa-award"></i> Bộ phận Thi đua, khen thưởng • Văn phòng Đoàn Học viện
+                        <i class="fa-solid fa-award"></i> Bộ phận Thi đua, khen thưởng
                     </div>
                     <h2 class="text-base sm:text-lg font-black tracking-tight uppercase mt-0.5">Không gian Nghiệp vụ Thi đua – Khen thưởng</h2>
-                    <p class="text-xs text-amber-50/90 mt-0.5">Chấm điểm xếp hạng Liên chi đoàn / Chi đoàn / CLB, thẩm định hồ sơ khen thưởng và cấp số -QĐ/ĐTN nối tiếp Sổ chung.</p>
+                    <p class="text-xs text-amber-50/90 mt-0.5">Theo dõi, đánh giá thi đua và xếp loại tổ chức Đoàn; thẩm định hồ sơ khen thưởng và xét chọn các danh hiệu tiêu biểu.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     ${this.canWrite() ? `
@@ -101,7 +101,7 @@ const ThiDuaApp = {
                         <i class="fa-solid fa-plus-minus mr-1.5"></i>Chấm cộng / trừ điểm
                     </button>
                     <button onclick="ThiDuaApp.openNomineeModal()" class="px-3.5 py-2 rounded-xl bg-slate-900/25 hover:bg-slate-900/40 border border-white/25 text-white text-xs font-extrabold transition">
-                        <i class="fa-solid fa-medal mr-1.5"></i>+ Đề nghị Khen thưởng
+                        <i class="fa-solid fa-medal mr-1.5"></i>Đề nghị Khen thưởng
                     </button>` : ""}
                     <button onclick="ThiDuaApp.reloadAll()" title="Đồng bộ dữ liệu mới nhất" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
                         <i class="fa-solid fa-rotate"></i>
@@ -683,7 +683,7 @@ const ThiDuaApp = {
                 <div class="flex flex-wrap items-center gap-2">
                     ${canWrite ? `
                     <button onclick="ThiDuaApp.openCampaignModal()" class="px-3 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-extrabold shadow-sm">
-                        <i class="fa-solid fa-folder-plus mr-1"></i>+ Tạo đợt khen
+                        <i class="fa-solid fa-folder-plus mr-1"></i>+ Tạo đợt khen thưởng
                     </button>` : ""}
                     ${campaign && canWrite ? `
                     <button onclick="ThiDuaApp.openNomineeModal()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">

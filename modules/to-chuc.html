@@ -10,6 +10,26 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
+<style id="tc-table-font-tune">
+    /* 1. Hạ cỡ chữ dòng Họ tên ở cột 2 (ngay sau ô tick) cho cân đối */
+    #view-specialty table tbody td:nth-child(2) :is(div, p, a, strong):is(.font-semibold, .font-bold, .font-extrabold, .text-sm) {
+        font-size: 12.5px !important;   /* Đổi thành 12px nếu muốn bằng hệt các cột khác */
+        line-height: 1.35 !important;
+        font-weight: 700 !important;    /* Đổi thành 600 nếu muốn nét chữ mảnh hơn */
+    }
+
+    /* 2. (Tùy chọn) Kéo nhẹ nội dung các cột còn lại lên 12px cho đều mắt */
+    #view-specialty table tbody td,
+    #view-specialty table tbody td select {
+        font-size: 12px !important;
+    }
+
+    /* Giữ cỡ gọn cho nhãn phụ (mã Chi đoàn, ngày tháng, thẻ Kết nạp/Chuyển chính thức) */
+    #view-specialty table tbody td .text-\[10px\],
+    #view-specialty table tbody td .text-\[11px\] {
+        font-size: 11px !important;
+    }
+</style>
 <body class="bg-[#F3F6FA] text-slate-800">
 
     <div id="mobile-overlay" onclick="UI.toggleSidebarMobile()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden lg:hidden"></div>
@@ -109,7 +129,7 @@
         <div id="supervisor-mode-bar" class="hidden mx-4 lg:mx-6 mt-4 p-3 rounded-2xl bg-[#0A3370] text-white shadow flex flex-wrap items-center justify-between gap-3 no-print">
             <div class="flex items-center gap-2.5 text-xs">
                 <span class="bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded-lg uppercase">Chế độ Giám sát</span>
-                <span>Đồng chí đang xem trực tiếp giao diện độc lập của <strong>Bộ phận Tổ chức cán bộ</strong> (file: <code>modules/to-chuc.html</code>).</span>
+                <span>Đồng chí đang xem trực tiếp giao diện độc lập của <strong>Bộ phận Tổ chức cán bộ</strong>.</span>
             </div>
             <a href="../admin.html" class="bg-white hover:bg-amber-300 text-[#0A3370] text-xs font-extrabold px-3.5 py-1.5 rounded-lg transition">
                 <i class="fa-solid fa-arrow-left mr-1.5"></i>Quay lại Trung tâm Admin

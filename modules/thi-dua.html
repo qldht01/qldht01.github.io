@@ -9,6 +9,275 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <link rel="stylesheet" href="../assets/css/theme.css">
+    <style id="td-specialty-theme">
+        /* ==============================================================
+           CHỈ TỐI GIẢN MÀU & NÂNG CỠ CHỮ BÊN TRONG CHỨC NĂNG CHUYÊN MÔN (#td-workspace)
+           - Phần chung (Sidebar, Header, Dashboard, Lịch tuần, Modal chung): GIỮ NGUYÊN 100%
+           - Màu đặc trưng Bộ phận Thi đua, khen thưởng: Vàng đồng / Hổ phách (#B45309 - #D97706)
+           - Tối giản nền thừa (bỏ nền pastel rải rác & nút cầu vồng), GIỮ nguyên sắc nhấn, số liệu màu & icon màu để giao diện sắc nét, không nhợt nhạt.
+           ============================================================== */
+        :root {
+            --td-brand-dark: #92400E;
+            --td-brand: #B45309;
+            --td-brand-light: #D97706;
+            --td-brand-soft: #FFFBEB;
+            --td-brand-border: #FDE68A;
+        }
+
+        /* 1. Banner chuyên môn: cân 2 vế, khóa cứng 3 nút nằm thẳng 1 hàng bên phải */
+        /* Thu nhỏ & co nhẹ khoảng cách chữ dòng mô tả trên banner */
+        #td-workspace > .bg-gradient-to-r > div:first-child p {
+            font-size: 12.5px !important;
+            letter-spacing: -0.02em;   /* Co khoảng cách giữa các ký tự */
+            word-spacing: -0.5px;      /* Co nhẹ khoảng cách giữa các từ */
+            line-height: 1.35 !important;
+        }
+        #td-workspace > .bg-gradient-to-r {
+            background: linear-gradient(135deg, #92400E 0%, #B45309 55%, #D97706 100%) !important;
+            padding: 1rem 1.35rem !important;
+            gap: 1.25rem !important;
+        }
+        #td-workspace > .bg-gradient-to-r > div:first-child {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+        #td-workspace > .bg-gradient-to-r > div:first-child p {
+            font-size: 13px !important;
+            line-height: 1.4 !important;
+        }
+        #td-workspace > .bg-gradient-to-r > div:last-child {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem !important;
+        }
+        @media (min-width: 1024px) {
+            #td-workspace > .bg-gradient-to-r > div:last-child {
+                flex-wrap: nowrap !important;
+                justify-content: flex-end;
+            }
+        }
+        #td-workspace > .bg-gradient-to-r > div:last-child button {
+            height: 38px;
+            padding: 0 0.9rem !important;
+            font-size: 13px !important;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #td-workspace > .bg-gradient-to-r > div:last-child button:last-child {
+            width: 38px;
+            padding: 0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        /* 2. Thẻ KPI bên trong Chức năng chuyên môn: nền trắng sạch, viền mảnh, GIỮ màu số liệu nổi bật */
+        #td-kpi-bar > div,
+        #td-tab-body .grid > div[class*="rounded-2xl"]:not([class*="border-rose-300"]) {
+            background-color: #FFFFFF !important;
+            border-color: #E2E8F0 !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        }
+        #td-kpi-bar > div {
+            border-top: 3px solid #E2E8F0 !important;
+        }
+        #td-kpi-bar > div:nth-child(1) { border-top-color: var(--td-brand) !important; }
+        #td-kpi-bar > div:nth-child(2) { border-top-color: #005BAA !important; }
+        #td-kpi-bar > div:nth-child(3) { border-top-color: var(--td-brand-light) !important; }
+        #td-kpi-bar > div:nth-child(4) { border-top-color: #059669 !important; }
+
+        /* Giữ nguyên màu số liệu & nhãn KPI, chỉ làm sạch chữ phụ cho dễ đọc */
+        #td-kpi-bar > div .text-amber-800,
+        #td-kpi-bar > div .text-emerald-800,
+        #td-tab-body .grid > div[class*="rounded-2xl"]:not([class*="border-rose-300"]) .uppercase {
+            color: #64748B !important;
+        }
+
+        /* 3. Thanh 6 Tab chính: giữ màu đặc trưng Vàng đồng (#B45309) */
+        #td-tabs-bar {
+            background-color: #F8FAFC !important;
+        }
+        #td-tabs-bar button[class*="border-[#D97706]"],
+        #td-tabs-bar button[class*="border-amber-600"] {
+            border-bottom-color: var(--td-brand-light) !important;
+            color: var(--td-brand) !important;
+            background-color: #FFFFFF !important;
+        }
+        #td-tabs-bar button[class*="border-[#D97706]"] span[class*="bg-amber"],
+        #td-tabs-bar button[class*="border-amber-600"] span[class*="bg-amber"] {
+            background-color: #FEF3C7 !important;
+            color: var(--td-brand-dark) !important;
+        }
+
+        /* 4. Thanh chọn Đợt (Mục 1 & 2) và khung tiêu chuẩn (Mục 4): dịu nền vàng pastel thành kem rất nhẹ có viền nhấn trái */
+        #td-tab-body div[class*="bg-amber-50/60"],
+        #td-tab-body div[class*="bg-amber-50/70"] {
+            background-color: #FFFCF5 !important;
+            border-color: #F3E4C6 !important;
+            border-left: 4px solid var(--td-brand-light) !important;
+        }
+
+        /* 5. Phân cấp nút bấm trong thanh công cụ — bỏ "cầu vồng" nền pastel nhưng GIỮ ICON MÀU sắc nét */
+        /* Nút chính nổi bật bằng màu đặc trưng Vàng đồng */
+        #td-workspace button.bg-amber-600,
+        #td-workspace button[class*="bg-[#D97706]"],
+        #td2-modals-root button.bg-amber-600 {
+            background-color: var(--td-brand) !important;
+            border: 1px solid var(--td-brand) !important;
+            color: #FFFFFF !important;
+        }
+        #td-workspace button.bg-amber-600:hover,
+        #td-workspace button[class*="bg-[#D97706]"]:hover,
+        #td2-modals-root button.bg-amber-600:hover {
+            background-color: var(--td-brand-dark) !important;
+        }
+
+        /* Nút tiện ích phụ (Đồng bộ Tổ chức, Nhập File, Word, Excel): nền trắng viền xám sạch, giữ icon mang màu đặc trưng */
+        #td-workspace button[class*="bg-teal-50"],
+        #td-workspace button[class*="bg-blue-50"],
+        #td-workspace button[class*="bg-emerald-50"],
+        #td-workspace button[class*="bg-slate-100"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid #CBD5E1 !important;
+            color: #1E293B !important;
+        }
+        #td-workspace button[class*="bg-teal-50"]:hover,
+        #td-workspace button[class*="bg-blue-50"]:hover,
+        #td-workspace button[class*="bg-emerald-50"]:hover,
+        #td-workspace button[class*="bg-slate-100"]:hover {
+            background-color: #F8FAFC !important;
+            border-color: #94A3B8 !important;
+        }
+        #td-workspace button[class*="bg-teal-50"] i { color: #0F766E !important; }
+        #td-workspace button[class*="bg-blue-50"] i { color: #005BAA !important; }
+        #td-workspace button[class*="bg-emerald-50"] i { color: #059669 !important; }
+        #td-workspace button[class*="bg-slate-100"] i.fa-file-excel { color: #059669 !important; }
+
+        /* Nút xóa phụ (Xóa toàn bộ đang lọc): nền trắng viền đỏ mảnh, chữ đỏ rõ */
+        #td-workspace button[class*="bg-rose-50"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid #FECDD3 !important;
+            color: #BE123C !important;
+        }
+        #td-workspace button[class*="bg-rose-50"]:hover {
+            background-color: #FFF1F2 !important;
+        }
+
+        /* Ô chọn Năm học & Bộ lọc: sạch đồng bộ nền trắng, riêng ô Năm học giữ chữ Vàng đồng đặc trưng */
+        #td-workspace select {
+            background-color: #FFFFFF !important;
+            border-color: #CBD5E1 !important;
+        }
+        #td-workspace select[class*="bg-amber-50"] {
+            border-color: #EAB308 !important;
+            color: var(--td-brand-dark) !important;
+        }
+
+        /* Nút bị khóa (Chưa có tập thể xuất sắc...) */
+        #td-workspace button:disabled {
+            background-color: #F1F5F9 !important;
+            color: #94A3B8 !important;
+            border: 1px solid #E2E8F0 !important;
+        }
+
+        /* 6. Bảng dữ liệu: tiêu đề cột đồng nhất 1 màu gọn, GIỮ màu số liệu & icon thao tác rõ nét */
+        #td-workspace table thead th {
+            background-color: #F8FAFC !important;
+            color: #475569 !important;
+        }
+        /* Nhãn QĐ tham khảo trong cột tên đơn vị: giữ viền xanh ngọc nhẹ để nhận ra liên thông từ Tổ chức */
+        #td-workspace table tbody span[class*="bg-teal-50"] {
+            background-color: #F0FDFA !important;
+            border-color: #99F6E4 !important;
+            color: #0F766E !important;
+        }
+
+        /* 7. Hộp thoại riêng của Thi đua: tiêu đề Vàng đồng đặc trưng (trừ QĐ đỏ đô & Cấp trên/Tờ trình xanh Đoàn) */
+        #td-modal-period > div > div:first-child,
+        #td-modal-campaign > div > div:first-child,
+        #td2-modal-classify .bg-gradient-to-r,
+        #td2-modal-title .bg-gradient-to-r,
+        #td2-modal-import .bg-gradient-to-r {
+            background: linear-gradient(135deg, #92400E 0%, #B45309 55%, #D97706 100%) !important;
+        }
+
+        /* 8. BẢNG ĐIỀU CHỈNH KÍCH THƯỚC TỰ CHỦ (chỉ cần sửa số ở :root bên dưới) */
+        :root {
+            --td-fs-base: 13px;     /* Chữ chính, nút bấm, ô lọc (gốc: 12px | cũ: 14px) */
+            --td-fs-tab: 12.5px;    /* Chữ 6 tab chính (gốc: 11.5px | cũ: 13.5px) */
+            --td-fs-sub: 11.5px;    /* Tiêu đề cột, nhãn phụ, mô tả KPI (gốc: 11px | cũ: 12.5px) */
+            --td-fs-tiny: 10.5px;   /* Số đếm nhỏ trên tab (gốc: 10px | cũ: 11.5px) */
+            --td-fs-kpi: 21px;      /* Số KPI lớn (gốc: 20px | cũ: 24px) */
+            --td-row-py: 0.52rem;   /* Độ cao đệm trên-dưới mỗi dòng bảng (cũ: 0.68rem) */
+            --td-input-py: 0.36rem; /* Độ cao ô tìm kiếm & hộp chọn (cũ: 0.45rem) */
+        }
+
+        #td-workspace,
+        #td-modals-wrap,
+        #td2-modals-root,
+        #td-ux-modals-root {
+            font-size: var(--td-fs-base);
+        }
+        #td-workspace .text-\[9\.5px\],
+        #td-workspace .text-\[10px\],
+        #td-modals-wrap .text-\[10px\],
+        #td2-modals-root .text-\[10px\],
+        #td-ux-modals-root .text-\[10px\] {
+            font-size: var(--td-fs-tiny) !important;
+        }
+        #td-workspace .text-\[10\.5px\],
+        #td-workspace .text-\[11px\],
+        #td-modals-wrap .text-\[10\.5px\],
+        #td-modals-wrap .text-\[11px\],
+        #td2-modals-root .text-\[10\.5px\],
+        #td2-modals-root .text-\[11px\],
+        #td-ux-modals-root .text-\[10\.5px\],
+        #td-ux-modals-root .text-\[11px\] {
+            font-size: var(--td-fs-sub) !important;
+        }
+        #td-workspace .text-\[11\.5px\] {
+            font-size: var(--td-fs-tab) !important;
+        }
+        #td-workspace .text-xs,
+        #td-modals-wrap .text-xs,
+        #td2-modals-root .text-xs,
+        #td-ux-modals-root .text-xs {
+            font-size: var(--td-fs-base) !important;
+            line-height: 1.4 !important;
+        }
+        #td-workspace .text-sm,
+        #td-modals-wrap .text-sm,
+        #td2-modals-root .text-sm,
+        #td-ux-modals-root .text-sm {
+            font-size: calc(var(--td-fs-base) + 1px) !important;
+        }
+        #td-workspace .text-xl {
+            font-size: var(--td-fs-kpi) !important;
+            line-height: 1.25 !important;
+        }
+        #td-tabs-bar button {
+            padding: 0.48rem 0.72rem !important;
+        }
+        #td-workspace select,
+        #td-workspace input[type="text"],
+        #td-workspace input:not([type]) {
+            padding-top: var(--td-input-py) !important;
+            padding-bottom: var(--td-input-py) !important;
+        }
+        #td-workspace table thead th,
+        #td-workspace table tbody td {
+            padding-top: var(--td-row-py) !important;
+            padding-bottom: var(--td-row-py) !important;
+        }
+        #td-workspace table td button i {
+            font-size: 13.5px !important;
+        }
+        #td-workspace input[type="checkbox"] {
+            width: 0.9rem !important;
+            height: 0.9rem !important;
+        }
+    </style>
 </head>
 <body class="bg-[#F3F6FA] text-slate-800">
 
@@ -109,7 +378,7 @@
         <div id="supervisor-mode-bar" class="hidden mx-4 lg:mx-6 mt-4 p-3 rounded-2xl bg-[#0A3370] text-white shadow flex flex-wrap items-center justify-between gap-3 no-print">
             <div class="flex items-center gap-2.5 text-xs">
                 <span class="bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded-lg uppercase">Chế độ Giám sát</span>
-                <span>Đồng chí đang xem trực tiếp giao diện độc lập của <strong>Bộ phận Thi đua, khen thưởng</strong> (file: <code>modules/thi-dua.html</code>).</span>
+                <span>Đồng chí đang xem trực tiếp giao diện độc lập của <strong>Bộ phận Thi đua, khen thưởng</strong>.</span>
             </div>
             <a href="../admin.html" class="bg-white hover:bg-amber-300 text-[#0A3370] text-xs font-extrabold px-3.5 py-1.5 rounded-lg transition">
                 <i class="fa-solid fa-arrow-left mr-1.5"></i>Quay lại Trung tâm Admin
@@ -433,6 +702,12 @@
     <script src="../assets/js/auth-guard.js"></script>
     <script src="../assets/js/ui-effects.js"></script>
     <script src="../assets/js/module-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <script src="../assets/js/thi-dua-service.js"></script>
+    <script src="../assets/js/thi-dua-app.js"></script>
+    <script src="../assets/js/thi-dua-stage2.js?v=20261217f"></script>
+    <script src="../assets/js/thi-dua-stage3.js?v=20261217f"></script>
     <script>
         window.addEventListener("DOMContentLoaded", async () => {
             await DataService.syncFromServer();
