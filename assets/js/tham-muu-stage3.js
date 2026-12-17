@@ -1,10 +1,19 @@
 /* ==========================================================================
-   CHẶNG 3 - TỰ ĐỘNG HÓA BÁO CÁO, ĐỢT TỔNG HỢP, TÚI HỒ SƠ & LỊCH TUẦN
+   CHẶNG 3 + VĂN THƯ TẬP TRUNG - BỘ PHẬN THAM MƯU, TỔNG HỢP
+   - Sổ vào số tập trung toàn Đoàn (tách biệt hoàn toàn với 2 sổ Đảng của Tổ chức)
+   - Tiếp nhận "Hồ sơ chờ cấp số" từ các bộ phận -> Cấp số & Ban hành 1 chạm
+   - Đợt tổng hợp & Đôn đốc Zalo, Túi hồ sơ & Biểu mẫu, Báo cáo tự động, Lịch tuần
    File: assets/js/tham-muu-stage3.js
    ========================================================================== */
 
 const ThamMuuStage3 = {
     aggregations: [],
+    centralDecisions: [],
+    regYear: String(new Date().getFullYear()),
+    regSuffix: "all",
+    regSearch: "",
+    regPage: 1,
+    regPageSize: 20,
     selectedFolder: null,
     folderViewMode: "folders", // folders | templates
     reportPeriod: "week",
@@ -14,13 +23,26 @@ const ThamMuuStage3 = {
     reportTitle: "",
     editingAggId: null,
     scheduleDocId: null,
+    issuingDocId: null,
+
+    CENTRAL_SUFFIXES: [
+        { code: "QD", suffix: "-QĐ/ĐTN", typeName: "Quyết định", label: "Quyết định (-QĐ/ĐTN)" },
+        { code: "KH", suffix: "-KH/ĐTN", typeName: "Kế hoạch", label: "Kế hoạch (-KH/ĐTN)" },
+        { code: "CV", suffix: "-CV/ĐTN", typeName: "Công văn", label: "Công văn (-CV/ĐTN)" },
+        { code: "TTr", suffix: "-TTr/ĐTN", typeName: "Tờ trình", label: "Tờ trình (-TTr/ĐTN)" },
+        { code: "BC", suffix: "-BC/ĐTN", typeName: "Báo cáo", label: "Báo cáo (-BC/ĐTN)" },
+        { code: "TB", suffix: "-TB/ĐTN", typeName: "Thông báo", label: "Thông báo (-TB/ĐTN)" },
+        { code: "GM", suffix: "-GM/ĐTN", typeName: "Giấy mời", label: "Giấy mời (-GM/ĐTN)" },
+        { code: "NQ", suffix: "-NQ/ĐTN", typeName: "Nghị quyết", label: "Nghị quyết chung BCH/BTV (-NQ/ĐTN)" },
+        { code: "BB", suffix: "-BB/ĐTN", typeName: "Biên bản", label: "Biên bản (-BB/ĐTN)" }
+    ],
 
     esc(s) {
         return ThamMuuApp.esc(s);
     },
 
     // =========================================================================
-    // 1. DỊCH VỤ API CHO BẢNG tm_aggregations
+    // 1. DỊCH VỤ API CHO tm_aggregations & SỔ VÀO SỐ TẬP TRUNG (tc_decisions)
     // =========================================================================
     async loadAggregations() {
         const { url } = ThamMuuService._cfg();
@@ -35,6 +57,108 @@ const ThamMuuStage3 = {
             console.warn("Chưa tải được tm_aggregations:", err);
             this.aggregations = [];
         }
+    },
+
+    async loadCentralDecisions() {
+        const { url } = ThamMuuService._cfg();
+        try {
+            const res = await fetch(`${url}/rest/v1/tc_decisions?select=*&deleted_at=is.null&order=year_num.desc,seq_no.desc,created_at.desc`, {
+                headers: ThamMuuService._headers(),
+                cache: "no-store"
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const all = await res.json();
+            // Tách biệt hoàn toàn: Sổ vào số tập trung KHÔNG lấy 2 sổ Phát triển Đảng (-NQ/-NX Đảng)
+            this.centralDecisions = (all || []).filter(d => (d.doc_group || "") !== "phat-trien-dang");
+        } catch (err) {
+            console.warn("Chưa tải được Sổ vào số tập trung (tc_decisions):", err);
+            this.centralDecisions = [];
+        }
+    },
+
+    async getNextCentralSymbol(yearNum, suffixStr) {
+        const { url } = ThamMuuService._cfg();
+        const res = await fetch(`${url}/rest/v1/tc_decisions?select=seq_no,doc_symbol,doc_group&year_num=eq.${yearNum}`, {
+            headers: ThamMuuService._headers(),
+            cache: "no-store"
+        });
+        const rows = res.ok ? await res.json() : [];
+        let maxSeq = 0;
+        rows.forEach(r => {
+            // Bỏ qua 2 sổ Phát triển Đảng để không lấy chung số với Nghị quyết chung
+            if ((r.doc_group || "") === "phat-trien-dang") return;
+            if ((r.doc_symbol || "").toUpperCase().endsWith(suffixStr.toUpperCase())) {
+                const n = parseInt(r.seq_no, 10) || 0;
+                if (n > maxSeq) maxSeq = n;
+            }
+        });
+        const hasSeed = maxSeq > 0;
+        const nextSeq = hasSeed ? maxSeq + 1 : 1;
+        return {
+            year_num: yearNum,
+            maxSeq,
+            hasSeed,
+            seq_no: nextSeq,
+            doc_symbol: `${String(nextSeq).padStart(2, "0")}${suffixStr}`
+        };
+    },
+
+    async createCentralDecision(payload) {
+        const { url } = ThamMuuService._cfg();
+        // Kiểm tra trùng số hiệu trong Sổ tập trung cùng năm (không tính 2 sổ Đảng)
+        const checkRes = await fetch(`${url}/rest/v1/tc_decisions?select=id,doc_symbol,doc_group&year_num=eq.${payload.year_num}&deleted_at=is.null`, {
+            headers: ThamMuuService._headers(),
+            cache: "no-store"
+        });
+        if (checkRes.ok) {
+            const existing = await checkRes.json();
+            const dup = existing.find(x =>
+                (x.doc_group || "") !== "phat-trien-dang" &&
+                (x.doc_symbol || "").toUpperCase() === payload.doc_symbol.toUpperCase()
+            );
+            if (dup) {
+                throw new Error(`Số hiệu "${payload.doc_symbol}" đã tồn tại trong Sổ vào số năm ${payload.year_num}!`);
+            }
+        }
+
+        const res = await fetch(`${url}/rest/v1/tc_decisions`, {
+            method: "POST",
+            headers: ThamMuuService._headers({
+                "Content-Type": "application/json",
+                "Prefer": "return=representation"
+            }),
+            body: JSON.stringify({
+                ...payload,
+                doc_group: payload.doc_group || "van-ban-chung",
+                created_by: ModuleApp.currentUser.fullName
+            })
+        });
+        if (!res.ok) throw new Error(`Ghi Sổ vào số thất bại (${res.status}): ${await res.text()}`);
+        const [row] = await res.json();
+        return row;
+    },
+
+    async updateCentralDecision(id, payload) {
+        const { url } = ThamMuuService._cfg();
+        const res = await fetch(`${url}/rest/v1/tc_decisions?id=eq.${id}`, {
+            method: "PATCH",
+            headers: ThamMuuService._headers({ "Content-Type": "application/json" }),
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`Cập nhật Sổ thất bại (${res.status}): ${await res.text()}`);
+    },
+
+    async softDeleteCentralDecision(id) {
+        const { url } = ThamMuuService._cfg();
+        const res = await fetch(`${url}/rest/v1/tc_decisions?id=eq.${id}`, {
+            method: "PATCH",
+            headers: ThamMuuService._headers({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+                deleted_at: new Date().toISOString(),
+                deleted_by: ModuleApp.currentUser.fullName
+            })
+        });
+        if (!res.ok) throw new Error(`Xóa bản ghi thất bại (${res.status}): ${await res.text()}`);
     },
 
     async createAggregation(payload) {
@@ -99,7 +223,7 @@ const ThamMuuStage3 = {
     },
 
     // =========================================================================
-    // 2. MÓC NỐI VÀO GIAO DIỆN ThamMuuApp (KHÔNG SỬA TỆP CŨ)
+    // 2. MÓC NỐI VÀO GIAO DIỆN ThamMuuApp
     // =========================================================================
     ensureContainersAndModals() {
         const tabsEl = document.getElementById("tm-subtabs");
@@ -115,7 +239,6 @@ const ThamMuuStage3 = {
             }
         }
 
-        // Thêm nút tắt "Tạo Báo cáo tự động" trên thanh tiêu đề chính
         const headerBtnWrap = document.querySelector("#tm-workspace .flex.flex-wrap.items-center.gap-2");
         if (headerBtnWrap && !document.getElementById("tm-s3-quick-report-btn")) {
             const btn = document.createElement("button");
@@ -164,24 +287,21 @@ const ThamMuuStage3 = {
                         <textarea id="tm-agg-desc" rows="2" placeholder="VD: Các đơn vị gửi file Word + số liệu quân số tham gia trước 16h00..."
                                   class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
                     </div>
-
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-slate-700">1. Chọn các Bộ phận chuyên môn cần nộp (có hỗ trợ nhắc việc trên hệ thống)</span>
+                            <span class="text-xs font-extrabold text-slate-700">1. Chọn các Bộ phận chuyên môn cần nộp</span>
                             <button type="button" onclick="ThamMuuStage3.toggleAllAggComms()" class="text-[11px] text-[#005BAA] font-bold hover:underline">Chọn / Bỏ tất cả</button>
                         </div>
                         <div id="tm-agg-comm-checks" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-
                         <div class="pt-2 border-t border-slate-200">
                             <div class="flex items-center justify-between mb-1">
                                 <label class="text-xs font-extrabold text-slate-700">2. Thêm các Liên chi đoàn / Đơn vị cơ sở khác (mỗi đơn vị 1 dòng)</label>
                                 <button type="button" onclick="ThamMuuStage3.fillSampleLCD()" class="text-[11px] text-emerald-700 font-bold hover:underline">+ Gợi ý mẫu LCĐ</button>
                             </div>
-                            <textarea id="tm-agg-custom-units" rows="3" placeholder="VD:&#10;Liên chi đoàn Khóa D54&#10;Liên chi đoàn Khóa D55&#10;Liên chi đoàn Cán bộ - Giảng viên"
+                            <textarea id="tm-agg-custom-units" rows="3" placeholder="VD:&#10;Liên chi đoàn Khóa D54&#10;Liên chi đoàn Khóa D55"
                                       class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs"></textarea>
                         </div>
                     </div>
-
                     <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                         <button type="button" onclick="ThamMuuStage3.closeAggModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Hủy</button>
                         <button id="tm-agg-submit" type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
@@ -248,7 +368,7 @@ const ThamMuuStage3 = {
             </div>
         </div>
 
-        <!-- MODAL COPY TIN NHẮN ZALO (DỰ PHÒNG & XEM TRƯỚC) -->
+        <!-- MODAL COPY TIN NHẮN ZALO -->
         <div id="tm-s3-modal-zalo" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
             <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
                 <div class="bg-sky-600 px-5 py-3 text-white flex items-center justify-between">
@@ -265,12 +385,66 @@ const ThamMuuStage3 = {
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- MODAL CẤP SỐ / SỬA SỐ TRONG SỔ VÀO SỐ TẬP TRUNG -->
+        <div id="tm-s3-modal-reg" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
+                <div class="bg-[#005BAA] px-5 py-3.5 text-white flex items-center justify-between">
+                    <h3 id="tm-reg-modal-title" class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-hashtag text-amber-300"></i> Cấp số văn bản (Sổ tập trung)</h3>
+                    <button type="button" onclick="document.getElementById('tm-s3-modal-reg').classList.add('hidden')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="ThamMuuStage3.handleSaveRegistryEntry(event)" class="p-4 sm:p-5 space-y-3">
+                    <input type="hidden" id="tm-reg-edit-id">
+                    <input type="hidden" id="tm-reg-source-doc-id">
+                    <div id="tm-reg-seed-hint" class="hidden rounded-xl px-3 py-2 text-[11px]"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Loại ký hiệu văn bản</label>
+                            <select id="tm-reg-suffix-sel" onchange="ThamMuuStage3.refreshCentralNumberSuggestion()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-slate-50">
+                                ${this.CENTRAL_SUFFIXES.map(s => `<option value="${s.suffix}">${s.label}</option>`).join("")}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ngày ban hành *</label>
+                            <input id="tm-reg-date" type="date" required onchange="ThamMuuStage3.refreshCentralNumberSuggestion()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Số, ký hiệu cấp chính thức *</label>
+                        <input id="tm-reg-symbol" type="text" required placeholder="VD: 15-QĐ/ĐTN" class="w-full border-2 border-blue-300 bg-blue-50/40 rounded-xl px-3 py-2 text-sm font-mono font-black text-[#005BAA]">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Trích yếu nội dung văn bản *</label>
+                        <input id="tm-reg-title" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Bộ phận soạn thảo / Đơn vị</label>
+                            <input id="tm-reg-unit" type="text" placeholder="VD: Tổ chức cán bộ / LCĐ..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Người ký</label>
+                            <input id="tm-reg-signer" type="text" value="Bí thư Đoàn Học viện" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ghi chú văn thư</label>
+                        <input id="tm-reg-note" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="document.getElementById('tm-s3-modal-reg').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Hủy</button>
+                        <button id="tm-reg-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-[#005BAA] hover:bg-[#0A3D7A] text-white text-xs font-extrabold shadow">
+                            <i class="fa-solid fa-check-double mr-1"></i>Xác nhận cấp số
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>`;
         document.body.appendChild(wrap);
     },
 
     injectCalendarButtons() {
-        // 1. Gắn nút Lịch tuần vào từng dòng trong bảng văn bản
         document.querySelectorAll('#tm-docs-tbody button[onclick^="ThamMuuApp.pushToTask("]').forEach(btn => {
             if (btn.dataset.s3CalAdded) return;
             const m = btn.getAttribute("onclick").match(/pushToTask\('([^']+)'\)/);
@@ -284,7 +458,6 @@ const ThamMuuStage3 = {
             btn.insertAdjacentElement("afterend", calBtn);
         });
 
-        // 2. Gắn nút Lịch tuần trong khung Xem tài liệu trực tiếp
         const viewerTaskBtn = document.querySelector('#tm-v-meta button[onclick^="ThamMuuApp.pushToTask("]');
         if (viewerTaskBtn && !viewerTaskBtn.dataset.s3CalAdded) {
             const m = viewerTaskBtn.getAttribute("onclick").match(/pushToTask\('([^']+)'\)/);
@@ -302,16 +475,18 @@ const ThamMuuStage3 = {
     renderSubTabsExtended() {
         const activeDocs = ThamMuuApp.docs.filter(d => !d.deleted_at);
         const trashDocs = ThamMuuApp.docs.filter(d => !!d.deleted_at);
+        const pendingNumberCount = activeDocs.filter(d => d.status === "Chờ cấp số").length;
         const activeAggs = this.aggregations.filter(a => a.status !== "Đã chốt sổ").length;
         const folderCount = new Set(activeDocs.map(d => (d.folder_tag || "").trim()).filter(Boolean)).size;
 
         const tabs = [
             { id: "tham-muu", icon: "fa-file-signature", label: "1. Tham mưu", count: activeDocs.filter(d => d.category === "tham-muu").length },
             { id: "tong-hop", icon: "fa-layer-group", label: "2. Tổng hợp", count: activeDocs.filter(d => d.category === "tong-hop").length },
-            { id: "aggregations", icon: "fa-table-cells", label: "3. Đợt tổng hợp", count: activeAggs },
-            { id: "folders", icon: "fa-folder-tree", label: "4. Túi hồ sơ & Mẫu", count: folderCount },
-            { id: "report", icon: "fa-file-word", label: "5. Báo cáo tự động", count: null },
-            { id: "archive", icon: "fa-box-archive", label: "6. Toàn bộ kho", count: activeDocs.length },
+            { id: "registry", icon: "fa-book-journal-whills", label: "3. Sổ vào số", count: this.centralDecisions.length, alertCount: pendingNumberCount },
+            { id: "aggregations", icon: "fa-table-cells", label: "4. Đợt tổng hợp", count: activeAggs },
+            { id: "folders", icon: "fa-folder-tree", label: "5. Túi hồ sơ & Mẫu", count: folderCount },
+            { id: "report", icon: "fa-file-word", label: "6. Báo cáo tự động", count: null },
+            { id: "archive", icon: "fa-box-archive", label: "7. Toàn bộ kho", count: activeDocs.length },
             { id: "trash", icon: "fa-trash-arrow-up", label: "Thùng rác", count: trashDocs.length }
         ];
 
@@ -325,6 +500,7 @@ const ThamMuuStage3 = {
                     class="whitespace-nowrap shrink-0 px-3 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition flex items-center gap-1.5 ${active ? 'bg-white text-[#005BAA] border-[#005BAA]' : 'text-slate-500 border-transparent hover:text-slate-800 hover:bg-white/60'}">
                 <i class="fa-solid ${t.icon}"></i>
                 <span>${t.label}</span>
+                ${t.alertCount > 0 ? `<span title="${t.alertCount} hồ sơ bộ phận gửi chờ cấp số" class="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-black animate-pulse">${t.alertCount} chờ</span>` : ""}
                 ${t.count !== null ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] ${active ? 'bg-blue-100 text-[#005BAA]' : 'bg-slate-200/80 text-slate-600'}">${t.count}</span>` : ""}
             </button>`;
         }).join("");
@@ -333,13 +509,339 @@ const ThamMuuStage3 = {
     renderStage3Panel(tabId) {
         const panel = document.getElementById("tm-stage3-panel");
         if (!panel) return;
-        if (tabId === "aggregations") this.renderAggregationsTab(panel);
+        if (tabId === "registry") this.renderCentralRegistryTab(panel);
+        else if (tabId === "aggregations") this.renderAggregationsTab(panel);
         else if (tabId === "folders") this.renderFoldersAndTemplatesTab(panel);
         else if (tabId === "report") this.renderAutoReportTab(panel);
     },
 
     // =========================================================================
-    // 3. TAB 3: MA TRẬN ĐỢT TỔNG HỢP & ĐÔN ĐỐC ZALO 1 CHẠM
+    // 2B. TAB 3: SỔ VÀO SỐ TẬP TRUNG & TIẾP NHẬN HỒ SƠ CHỜ CẤP SỐ TỪ CÁC BỘ PHẬN
+    // =========================================================================
+    renderCentralRegistryTab(panel) {
+        const canWrite = ThamMuuApp.canWrite();
+        const isMgr = ThamMuuApp.isManager();
+        const pendingDocs = ThamMuuApp.docs.filter(d => !d.deleted_at && d.status === "Chờ cấp số");
+
+        const years = [...new Set([String(new Date().getFullYear()), ...this.centralDecisions.map(d => String(d.year_num))])].sort((a, b) => b - a);
+        const q = this.regSearch.trim().toLowerCase();
+
+        const filtered = this.centralDecisions.filter(d => {
+            if (this.regYear !== "all" && String(d.year_num) !== this.regYear) return false;
+            if (this.regSuffix !== "all" && !(d.doc_symbol || "").toUpperCase().includes(this.regSuffix.toUpperCase())) return false;
+            if (q) {
+                const hay = `${d.doc_symbol} ${d.title} ${d.related_unit} ${d.signer} ${d.note}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / this.regPageSize));
+        if (this.regPage > totalPages) this.regPage = totalPages;
+        const start = (this.regPage - 1) * this.regPageSize;
+        const pageItems = filtered.slice(start, start + this.regPageSize);
+
+        panel.innerHTML = `
+        <div class="space-y-4">
+            <!-- PHẦN A: HÀNG CHỜ VĂN THƯ (HỒ SƠ DỰ THẢO CÁC BỘ PHẬN GỬI SANG CHỜ CẤP SỐ) -->
+            <div class="bg-white rounded-2xl border ${pendingDocs.length > 0 ? "border-amber-300 shadow-sm" : "border-slate-200"} overflow-hidden">
+                <div class="px-4 py-3 ${pendingDocs.length > 0 ? "bg-amber-50/90 border-b border-amber-200" : "bg-slate-50 border-b border-slate-200"} flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h4 class="font-extrabold text-sm ${pendingDocs.length > 0 ? "text-amber-900" : "text-slate-700"} flex items-center gap-1.5">
+                            <i class="fa-solid fa-stamp text-amber-600"></i>
+                            Hồ sơ dự thảo chờ Văn thư cấp số (${pendingDocs.length})
+                        </h4>
+                        <p class="text-[11px] text-slate-500">Các Bộ phận chuyên môn (Tổ chức, Hậu cần, Thi đua, Cuộc thi...) gửi dự thảo sang để Tham mưu kiểm tra thể thức và cấp số chính thức.</p>
+                    </div>
+                </div>
+                ${pendingDocs.length === 0
+                    ? `<div class="p-4 text-xs text-slate-400 italic text-center">Hiện không có văn bản dự thảo nào đang chờ cấp số.</div>`
+                    : `<div class="divide-y divide-slate-100">
+                        ${pendingDocs.map(d => `
+                        <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-amber-50/30">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900">Chờ cấp số</span>
+                                    <span class="text-[10px] font-bold bg-blue-50 text-[#005BAA] px-2 py-0.5 rounded">${this.esc(d.doc_type)}</span>
+                                    <span class="text-[11px] text-slate-500 font-semibold">Đơn vị gửi: <strong>${this.esc(d.issuer_or_receiver || d.created_by)}</strong></span>
+                                </div>
+                                <div class="font-extrabold text-slate-800 text-xs sm:text-sm">${this.esc(d.title)}</div>
+                                ${d.summary ? `<div class="text-[11px] text-slate-500 mt-0.5">${this.esc(d.summary)}</div>` : ""}
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                ${d.has_file ? `<button onclick="ThamMuuApp.openViewer('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-[#005BAA] text-xs font-bold"><i class="fa-solid fa-eye mr-1"></i>Xem dự thảo</button>` : ""}
+                                ${canWrite ? `<button onclick="ThamMuuStage3.openIssueForDraftModal('${d.id}')" class="px-3.5 py-1.5 rounded-xl bg-[#005BAA] hover:bg-[#0A3D7A] text-white text-xs font-extrabold shadow-sm"><i class="fa-solid fa-hashtag mr-1"></i>Cấp số & Ban hành</button>` : ""}
+                            </div>
+                        </div>`).join("")}
+                    </div>`}
+            </div>
+
+            <!-- PHẦN B: SỔ VÀO SỐ TẬP TRUNG TOÀN ĐOÀN -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-white to-blue-50/40">
+                    <div>
+                        <h4 class="font-extrabold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+                            <i class="fa-solid fa-book-journal-whills text-[#005BAA]"></i>
+                            Sổ vào số Văn bản tập trung toàn Đoàn
+                        </h4>
+                        <p class="text-[11px] text-slate-500 mt-0.5">
+                            Quản lý thống nhất Quyết định (<code>-QĐ/ĐTN</code>), Kế hoạch, Công văn, Tờ trình, Báo cáo, Nghị quyết chung.
+                            <span class="text-[#0F766E] font-semibold">(2 sổ Nghị quyết & Nhận xét Phát triển Đảng chạy độc lập bên Tổ chức cán bộ)</span>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="ThamMuuStage3.exportCentralRegistryCSV()" class="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                            <i class="fa-solid fa-file-excel mr-1"></i>Xuất Sổ Excel
+                        </button>
+                        ${canWrite ? `
+                        <button onclick="ThamMuuStage3.openManualRegistryModal()" class="px-3.5 py-2 rounded-xl bg-[#005BAA] hover:bg-[#0A3D7A] text-white text-xs font-extrabold shadow-sm">
+                            <i class="fa-solid fa-plus mr-1"></i>Cấp số mới
+                        </button>` : ""}
+                    </div>
+                </div>
+
+                <!-- Bộ lọc Sổ -->
+                <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center gap-2 bg-slate-50/50">
+                    <select onchange="ThamMuuStage3.regYear=this.value; ThamMuuStage3.regPage=1; ThamMuuStage3.renderStage3Panel('registry')" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                        <option value="all" ${this.regYear === "all" ? "selected" : ""}>Tất cả năm</option>
+                        ${years.map(y => `<option value="${y}" ${this.regYear === y ? "selected" : ""}>Năm ${y}</option>`).join("")}
+                    </select>
+                    <select onchange="ThamMuuStage3.regSuffix=this.value; ThamMuuStage3.regPage=1; ThamMuuStage3.renderStage3Panel('registry')" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                        <option value="all" ${this.regSuffix === "all" ? "selected" : ""}>Tất cả ký hiệu</option>
+                        ${this.CENTRAL_SUFFIXES.map(s => `<option value="${s.suffix}" ${this.regSuffix === s.suffix ? "selected" : ""}>${s.label}</option>`).join("")}
+                    </select>
+                    <input id="tm-reg-search-inp" type="text" value="${this.esc(this.regSearch)}"
+                           oninput="ThamMuuStage3.regSearch=this.value; ThamMuuStage3.regPage=1; ThamMuuStage3.renderStage3Panel('registry'); const el=document.getElementById('tm-reg-search-inp'); if(el){el.focus(); el.setSelectionRange(el.value.length, el.value.length);}"
+                           placeholder="Tìm số hiệu, trích yếu, bộ phận..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs flex-1 min-w-[200px] bg-white">
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-[10.5px] font-extrabold text-slate-500 uppercase border-b border-slate-200">
+                                <th class="px-4 py-2.5 whitespace-nowrap">Số, ký hiệu</th>
+                                <th class="px-4 py-2.5 whitespace-nowrap">Ngày ban hành</th>
+                                <th class="px-4 py-2.5">Trích yếu nội dung</th>
+                                <th class="px-4 py-2.5 whitespace-nowrap">Bộ phận / Đơn vị</th>
+                                <th class="px-4 py-2.5 whitespace-nowrap">Người ký / Văn thư</th>
+                                <th class="px-4 py-2.5 text-right whitespace-nowrap">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs">
+                            ${pageItems.length === 0
+                                ? `<tr><td colspan="6" class="py-10 text-center text-slate-400 italic">Chưa có bản ghi nào trong Sổ vào số tập trung khớp bộ lọc hiện tại.</td></tr>`
+                                : pageItems.map(d => `
+                                <tr class="hover:bg-blue-50/30">
+                                    <td class="px-4 py-2.5 font-mono font-black text-[#005BAA] whitespace-nowrap">${this.esc(d.doc_symbol)}</td>
+                                    <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${d.issue_date ? UI.formatDateVN(d.issue_date) : "—"}</td>
+                                    <td class="px-4 py-2.5 font-bold text-slate-800">${this.esc(d.title)}${d.note ? `<div class="text-[10.5px] font-normal text-slate-400 mt-0.5">${this.esc(d.note)}</div>` : ""}</td>
+                                    <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${this.esc(d.related_unit || "—")}</td>
+                                    <td class="px-4 py-2.5 text-[11px] text-slate-500">${this.esc(d.signer || "—")}<span class="block text-[10px] text-slate-400">Vào sổ: ${this.esc(d.created_by)}</span></td>
+                                    <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                        ${canWrite ? `<button onclick="ThamMuuStage3.openEditRegistryModal('${d.id}')" title="Sửa dòng sổ" class="p-1.5 rounded-lg text-[#005BAA] hover:bg-blue-50"><i class="fa-solid fa-pen-to-square"></i></button>` : ""}
+                                        ${isMgr ? `<button onclick="ThamMuuStage3.handleDeleteRegistryEntry('${d.id}')" title="Xóa dòng sổ" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"><i class="fa-solid fa-trash-can"></i></button>` : ""}
+                                    </td>
+                                </tr>`).join("")}
+                        </tbody>
+                    </table>
+                </div>
+
+                ${filtered.length > 0 ? `
+                <div class="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div class="flex items-center gap-2">
+                        <span>Hiển thị <strong>${start + 1}–${Math.min(filtered.length, start + this.regPageSize)}</strong> / <strong>${filtered.length}</strong> dòng</span>
+                        <select onchange="ThamMuuStage3.regPageSize=parseInt(this.value,10); ThamMuuStage3.regPage=1; ThamMuuStage3.renderStage3Panel('registry')" class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold bg-white">
+                            ${[20, 50, 100].map(n => `<option value="${n}" ${this.regPageSize === n ? "selected" : ""}>${n} dòng/trang</option>`).join("")}
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button ${this.regPage <= 1 ? "disabled" : ""} onclick="ThamMuuStage3.regPage--; ThamMuuStage3.renderStage3Panel('registry')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 text-[11px] font-bold">‹ Trước</button>
+                        <span class="px-2.5 py-1 rounded-lg bg-[#005BAA] text-white text-[11px] font-extrabold">Trang ${this.regPage}/${totalPages}</span>
+                        <button ${this.regPage >= totalPages ? "disabled" : ""} onclick="ThamMuuStage3.regPage++; ThamMuuStage3.renderStage3Panel('registry')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 text-[11px] font-bold">Sau ›</button>
+                    </div>
+                </div>` : ""}
+            </div>
+        </div>`;
+    },
+
+    async refreshCentralNumberSuggestion() {
+        const editId = document.getElementById("tm-reg-edit-id").value;
+        if (editId) return; // Đang sửa không tự ghi đè số cũ
+        const suffix = document.getElementById("tm-reg-suffix-sel").value;
+        const dateVal = document.getElementById("tm-reg-date").value || formatISO(new Date());
+        const yearNum = parseInt(dateVal.slice(0, 4), 10) || new Date().getFullYear();
+        const hint = document.getElementById("tm-reg-seed-hint");
+
+        try {
+            const next = await this.getNextCentralSymbol(yearNum, suffix);
+            document.getElementById("tm-reg-symbol").value = next.doc_symbol;
+            hint.classList.remove("hidden");
+            if (next.hasSeed) {
+                hint.className = "rounded-xl px-3 py-2 text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800";
+                hint.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Số gần nhất năm ${yearNum} cho <code>${suffix}</code> là <strong>${String(next.maxSeq).padStart(2, "0")}${suffix}</strong> → tự động gợi ý số tiếp theo <strong>${next.doc_symbol}</strong>.`;
+            } else {
+                hint.className = "rounded-xl px-3 py-2 text-[11px] bg-amber-50 border border-amber-200 text-amber-900";
+                hint.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i>Chưa có số <code>${suffix}</code> nào trong Sổ tập trung năm ${yearNum}. Đồng chí có thể giữ <strong>${next.doc_symbol}</strong> hoặc sửa khớp theo sổ giấy hiện có.`;
+            }
+        } catch (err) {
+            console.warn(err);
+        }
+    },
+
+    async openManualRegistryModal() {
+        document.getElementById("tm-reg-edit-id").value = "";
+        document.getElementById("tm-reg-source-doc-id").value = "";
+        document.getElementById("tm-reg-modal-title").innerHTML = `<i class="fa-solid fa-hashtag text-amber-300"></i> Cấp số mới (Sổ tập trung toàn Đoàn)`;
+        document.getElementById("tm-reg-suffix-sel").value = "-QĐ/ĐTN";
+        document.getElementById("tm-reg-date").value = formatISO(new Date());
+        document.getElementById("tm-reg-title").value = "";
+        document.getElementById("tm-reg-unit").value = "Tham mưu, tổng hợp";
+        document.getElementById("tm-reg-signer").value = "Bí thư Đoàn Học viện";
+        document.getElementById("tm-reg-note").value = "";
+        document.getElementById("tm-s3-modal-reg").classList.remove("hidden");
+        await this.refreshCentralNumberSuggestion();
+    },
+
+    async openIssueForDraftModal(docId) {
+        const d = ThamMuuApp.docs.find(x => x.id === docId);
+        if (!d) return;
+        const matched = this.CENTRAL_SUFFIXES.find(s => s.typeName === d.doc_type) || this.CENTRAL_SUFFIXES[0];
+
+        document.getElementById("tm-reg-edit-id").value = "";
+        document.getElementById("tm-reg-source-doc-id").value = d.id;
+        document.getElementById("tm-reg-modal-title").innerHTML = `<i class="fa-solid fa-stamp text-amber-300"></i> Cấp số & Ban hành cho dự thảo bộ phận`;
+        document.getElementById("tm-reg-suffix-sel").value = matched.suffix;
+        document.getElementById("tm-reg-date").value = d.issue_date || formatISO(new Date());
+        document.getElementById("tm-reg-title").value = d.title || "";
+        document.getElementById("tm-reg-unit").value = d.issuer_or_receiver || d.created_by || "";
+        document.getElementById("tm-reg-signer").value = "Bí thư Đoàn Học viện";
+        document.getElementById("tm-reg-note").value = d.summary || `Cấp số theo đề nghị của ${d.issuer_or_receiver || d.created_by}`;
+        document.getElementById("tm-s3-modal-reg").classList.remove("hidden");
+        await this.refreshCentralNumberSuggestion();
+    },
+
+    openEditRegistryModal(id) {
+        const d = this.centralDecisions.find(x => x.id === id);
+        if (!d) return;
+        document.getElementById("tm-reg-edit-id").value = d.id;
+        document.getElementById("tm-reg-source-doc-id").value = "";
+        document.getElementById("tm-reg-modal-title").innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-300"></i> Chỉnh sửa dòng Sổ vào số tập trung`;
+        document.getElementById("tm-reg-seed-hint").classList.add("hidden");
+        document.getElementById("tm-reg-date").value = d.issue_date || "";
+        document.getElementById("tm-reg-symbol").value = d.doc_symbol || "";
+        document.getElementById("tm-reg-title").value = d.title || "";
+        document.getElementById("tm-reg-unit").value = d.related_unit || "";
+        document.getElementById("tm-reg-signer").value = d.signer || "";
+        document.getElementById("tm-reg-note").value = d.note || "";
+        document.getElementById("tm-s3-modal-reg").classList.remove("hidden");
+    },
+
+    async handleSaveRegistryEntry(e) {
+        e.preventDefault();
+        const editId = document.getElementById("tm-reg-edit-id").value;
+        const sourceDocId = document.getElementById("tm-reg-source-doc-id").value;
+        const symbol = document.getElementById("tm-reg-symbol").value.trim();
+        const issueDate = document.getElementById("tm-reg-date").value || formatISO(new Date());
+        const title = document.getElementById("tm-reg-title").value.trim();
+        const unit = document.getElementById("tm-reg-unit").value.trim();
+        const signer = document.getElementById("tm-reg-signer").value.trim();
+        const note = document.getElementById("tm-reg-note").value.trim();
+
+        const seqMatch = symbol.match(/^(\d+)/);
+        const seq_no = seqMatch ? parseInt(seqMatch[1], 10) : 0;
+        const year_num = parseInt(issueDate.slice(0, 4), 10) || new Date().getFullYear();
+
+        const btn = document.getElementById("tm-reg-submit-btn");
+        btn.disabled = true;
+        try {
+            if (editId) {
+                await this.updateCentralDecision(editId, {
+                    year_num, seq_no, doc_symbol: symbol, issue_date: issueDate,
+                    title, related_unit: unit, signer, note
+                });
+                DataService.addLog(ModuleApp.currentUser.fullName, "Sửa Sổ vào số tập trung", `${symbol} — ${title}`);
+                UI.toast(`Đã cập nhật số ${symbol} trong Sổ tập trung!`, "success");
+            } else {
+                await this.createCentralDecision({
+                    year_num, seq_no, doc_symbol: symbol, doc_group: "van-ban-chung",
+                    issue_date: issueDate, title, related_unit: unit, signer, note
+                });
+
+                // Nếu cấp số cho dự thảo bộ phận gửi sang -> cập nhật lại tm_documents & bắn thông báo trả số
+                if (sourceDocId) {
+                    const srcDoc = ThamMuuApp.docs.find(x => x.id === sourceDocId);
+                    await ThamMuuService._patchDoc(sourceDocId, {
+                        doc_code: symbol,
+                        issue_date: issueDate,
+                        status: "Đã ban hành",
+                        updated_by: ModuleApp.currentUser.fullName,
+                        updated_at: new Date().toISOString()
+                    });
+
+                    // Bắn thông báo trả số về cho bộ phận đã gửi (nhận diện qua tag hoặc đơn vị)
+                    const commMap = [
+                        { id: "to-chuc", re: /tổ\s*chức|to-chuc/i },
+                        { id: "hau-can", re: /hậu\s*cần|hau-can/i },
+                        { id: "thi-dua", re: /thi\s*đua|thi-dua/i },
+                        { id: "cuoc-thi", re: /cuộc\s*thi|cuoc-thi/i },
+                        { id: "ky-thuat", re: /kỹ\s*thuật|ky-thuat/i }
+                    ];
+                    const hintStr = `${srcDoc?.folder_tag || ""} ${srcDoc?.issuer_or_receiver || ""} ${unit}`;
+                    const hit = commMap.find(c => c.re.test(hintStr));
+                    if (hit) {
+                        DataService.addNotification(
+                            hit.id,
+                            "approve",
+                            `Văn thư đã cấp số ${symbol}`,
+                            `Bộ phận Tham mưu đã cấp số chính thức "${symbol}" (ngày ${UI.formatDateVN(issueDate)}) cho văn bản: "${title}".`,
+                            ModuleApp.currentUser.fullName
+                        );
+                    }
+                }
+
+                DataService.addLog(ModuleApp.currentUser.fullName, "Cấp số Sổ tập trung", `${symbol} — ${title}`);
+                UI.toast(`Đã cấp số chính thức ${symbol} và ghi vào Sổ tập trung!`, "success");
+            }
+
+            document.getElementById("tm-s3-modal-reg").classList.add("hidden");
+            await ThamMuuApp.reload();
+        } catch (err) {
+            UI.toast(err.message, "error");
+        } finally {
+            btn.disabled = false;
+        }
+    },
+
+    async handleDeleteRegistryEntry(id) {
+        const d = this.centralDecisions.find(x => x.id === id);
+        if (!d) return;
+        if (!confirm(`Xóa bản ghi số "${d.doc_symbol}" khỏi Sổ vào số tập trung?`)) return;
+        try {
+            await this.softDeleteCentralDecision(id);
+            DataService.addLog(ModuleApp.currentUser.fullName, "Xóa dòng Sổ vào số tập trung", `${d.doc_symbol} — ${d.title}`);
+            UI.toast("Đã xóa dòng khỏi Sổ vào số tập trung.", "info");
+            await ThamMuuApp.reload();
+        } catch (err) {
+            UI.toast(err.message, "error");
+        }
+    },
+
+    exportCentralRegistryCSV() {
+        const headers = ["STT", "Số ký hiệu", "Ngày ban hành", "Trích yếu nội dung", "Bộ phận / Đơn vị", "Người ký", "Văn thư vào sổ", "Ghi chú"];
+        const escCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const rows = this.centralDecisions.map((d, i) => [
+            i + 1, d.doc_symbol, d.issue_date || "", d.title, d.related_unit || "", d.signer || "", d.created_by || "", d.note || ""
+        ].map(escCell).join(","));
+        const csv = "\uFEFF" + [headers.map(escCell).join(","), ...rows].join("\r\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        a.download = `SoVaoSo_TapTrung_DoanHV_${formatISO(new Date())}.csv`;
+        a.click();
+        UI.toast(`Đã xuất ${this.centralDecisions.length} dòng Sổ vào số tập trung!`, "success");
+    },
+
+    // =========================================================================
+    // 3. TAB 4: MA TRẬN ĐỢT TỔNG HỢP & ĐÔN ĐỐC ZALO 1 CHẠM
     // =========================================================================
     renderAggregationsTab(panel) {
         const canWrite = ThamMuuApp.canWrite();
@@ -413,13 +915,9 @@ const ThamMuuStage3 = {
                     </button>` : ""}
                 </div>
             </div>
-
-            <!-- Thanh tiến độ -->
             <div class="h-1.5 bg-slate-100 w-full">
                 <div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-[#005BAA]'} transition-all duration-300" style="width:${pct}%"></div>
             </div>
-
-            <!-- Ma trận từng đơn vị -->
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -522,14 +1020,8 @@ const ThamMuuStage3 = {
         const items = [];
         document.querySelectorAll(".tm-agg-cb:checked").forEach(cb => {
             items.push({
-                unitId: cb.value,
-                unitName: cb.dataset.name,
-                isInternalCommittee: true,
-                status: "Chưa nộp",
-                submittedAt: null,
-                note: "",
-                fileName: "",
-                fileUrl: ""
+                unitId: cb.value, unitName: cb.dataset.name, isInternalCommittee: true,
+                status: "Chưa nộp", submittedAt: null, note: "", fileName: "", fileUrl: ""
             });
         });
 
@@ -537,14 +1029,8 @@ const ThamMuuStage3 = {
             .split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         customLines.forEach((name, idx) => {
             items.push({
-                unitId: `ext-${Date.now()}-${idx}`,
-                unitName: name,
-                isInternalCommittee: false,
-                status: "Chưa nộp",
-                submittedAt: null,
-                note: "",
-                fileName: "",
-                fileUrl: ""
+                unitId: `ext-${Date.now()}-${idx}`, unitName: name, isInternalCommittee: false,
+                status: "Chưa nộp", submittedAt: null, note: "", fileName: "", fileUrl: ""
             });
         });
 
@@ -558,9 +1044,7 @@ const ThamMuuStage3 = {
         try {
             await this.createAggregation({
                 title, period_type, deadline, description,
-                status: "Đang tổng hợp",
-                items,
-                created_by: ModuleApp.currentUser.fullName
+                status: "Đang tổng hợp", items, created_by: ModuleApp.currentUser.fullName
             });
             this.closeAggModal();
             ThamMuuApp.renderSubTabs();
@@ -682,14 +1166,12 @@ const ThamMuuStage3 = {
         if (!agg) return;
         const targets = (agg.items || []).filter(x => x.status === "Chưa nộp" && x.isInternalCommittee);
         if (targets.length === 0) {
-            UI.toast("Không có Bộ phận nội bộ nào đang chưa nộp trong đợt này (dùng nút Copy nhắc Zalo cho các Liên chi đoàn).", "info");
+            UI.toast("Không có Bộ phận nội bộ nào đang chưa nộp trong đợt này.", "info");
             return;
         }
         targets.forEach(t => {
             DataService.addNotification(
-                t.unitId,
-                "warning",
-                "Đôn đốc nộp báo cáo tổng hợp",
+                t.unitId, "warning", "Đôn đốc nộp báo cáo tổng hợp",
                 `Đề nghị ${t.unitName} hoàn thiện và gửi nội dung đợt "${agg.title}" (Hạn: ${agg.deadline ? UI.formatDateVN(agg.deadline) : "gấp"}).`,
                 ModuleApp.currentUser.fullName
             );
@@ -725,7 +1207,7 @@ const ThamMuuStage3 = {
     },
 
     // =========================================================================
-    // 4. TAB 4: TÚI HỒ SƠ SỰ KIỆN & KHO BIỂU MẪU CHUẨN
+    // 4. TAB 5: TÚI HỒ SƠ SỰ KIỆN & KHO BIỂU MẪU CHUẨN
     // =========================================================================
     renderFoldersAndTemplatesTab(panel) {
         const activeDocs = ThamMuuApp.docs.filter(d => !d.deleted_at);
@@ -766,7 +1248,6 @@ const ThamMuuStage3 = {
 
         panel.innerHTML = `
             <div class="space-y-5">
-                <!-- Chuyển nhanh Túi hồ sơ / Kho Biểu mẫu -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-200">
                     <div class="flex items-center gap-2">
                         <button onclick="ThamMuuStage3.setFolderMode('folders')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${this.folderViewMode === 'folders' ? 'bg-[#005BAA] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
@@ -818,7 +1299,6 @@ const ThamMuuStage3 = {
                         </div>
                     </div>` : ""}
                 ` : `
-                    <!-- KHO BIỂU MẪU CHUẨN -->
                     <div class="space-y-4">
                         <div>
                             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2.5">Bộ 04 Biểu mẫu hành chính Đoàn chuẩn thể thức (Xuất ngay tệp Word .doc)</div>
@@ -843,7 +1323,6 @@ const ThamMuuStage3 = {
                                 </div>`).join("")}
                             </div>
                         </div>
-
                         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
                             <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-700">
                                 Biểu mẫu nội bộ do Văn phòng Đoàn tải lên (${templateDocs.length})
@@ -864,21 +1343,9 @@ const ThamMuuStage3 = {
             </div>`;
     },
 
-    setFolderMode(mode) {
-        this.folderViewMode = mode;
-        this.renderStage3Panel("folders");
-    },
-
-    selectFolder(tag) {
-        this.selectedFolder = this.selectedFolder === tag ? null : tag;
-        this.renderStage3Panel("folders");
-    },
-
-    openDocWithTag(tag) {
-        ThamMuuApp.openDocModal("tham-muu");
-        document.getElementById("tm-f-tag").value = tag;
-    },
-
+    setFolderMode(mode) { this.folderViewMode = mode; this.renderStage3Panel("folders"); },
+    selectFolder(tag) { this.selectedFolder = this.selectedFolder === tag ? null : tag; this.renderStage3Panel("folders"); },
+    openDocWithTag(tag) { ThamMuuApp.openDocModal("tham-muu"); document.getElementById("tm-f-tag").value = tag; },
     openUploadTemplateModal() {
         ThamMuuApp.openDocModal("tham-muu");
         document.getElementById("tm-f-type").value = "Biểu mẫu / Khác";
@@ -911,83 +1378,31 @@ const ThamMuuStage3 = {
         const bodies = {
             kh: {
                 file: `Mau_KeHoach_DoanHV_${y}.doc`,
-                html: `${headerTable("KH")}
-                    <h2 style="text-align:center; font-size:14pt; margin:12px 0 4px;">KẾ HOẠCH</h2>
-                    <p style="text-align:center; font-weight:bold; margin:0 0 16px;">Tổ chức [Tên hoạt động / Chương trình công tác Đoàn]</p>
-                    <p>Thực hiện Chương trình công tác Đoàn và phong trào thanh niên năm học ${y} - ${y + 1}, Ban Chấp hành Đoàn Học viện An ninh nhân dân xây dựng Kế hoạch tổ chức hoạt động với các nội dung cụ thể như sau:</p>
-                    <p><strong>I. MỤC ĐÍCH, YÊU CẦU</strong></p>
-                    <p>1. Mục đích: ...</p>
-                    <p>2. Yêu cầu: ...</p>
-                    <p><strong>II. THỜI GIAN, ĐỊA ĐIỂM, THÀNH PHẦN</strong></p>
-                    <p>- Thời gian: ...</p>
-                    <p>- Địa điểm: ...</p>
-                    <p>- Thành phần: ...</p>
-                    <p><strong>III. NỘI DUNG, CHƯƠNG TRÌNH</strong></p>
-                    <p>1. ...</p>
-                    <p><strong>IV. TỔ CHỨC THỰC HIỆN</strong></p>
-                    <p>1. Bộ phận Tham mưu, tổng hợp: ...</p>
-                    <p>2. Các Bộ phận chuyên môn & Liên chi đoàn: ...</p>`
+                html: `${headerTable("KH")}<h2 style="text-align:center; font-size:14pt; margin:12px 0 4px;">KẾ HOẠCH</h2><p style="text-align:center; font-weight:bold; margin:0 0 16px;">Tổ chức [Tên hoạt động / Chương trình công tác Đoàn]</p><p>Thực hiện Chương trình công tác Đoàn và phong trào thanh niên năm học ${y} - ${y + 1}, Ban Chấp hành Đoàn Học viện An ninh nhân dân xây dựng Kế hoạch tổ chức hoạt động với các nội dung cụ thể như sau:</p><p><strong>I. MỤC ĐÍCH, YÊU CẦU</strong></p><p>1. Mục đích: ...</p><p>2. Yêu cầu: ...</p><p><strong>II. THỜI GIAN, ĐỊA ĐIỂM, THÀNH PHẦN</strong></p><p>- Thời gian: ...</p><p>- Địa điểm: ...</p><p><strong>III. NỘI DUNG, CHƯƠNG TRÌNH</strong></p><p>1. ...</p><p><strong>IV. TỔ CHỨC THỰC HIỆN</strong></p><p>1. Bộ phận Tham mưu, tổng hợp: ...</p>`
             },
             ttr: {
                 file: `Mau_ToTrinh_DoanHV_${y}.doc`,
-                html: `${headerTable("TTr")}
-                    <h2 style="text-align:center; font-size:14pt; margin:12px 0 4px;">TỜ TRÌNH</h2>
-                    <p style="text-align:center; font-weight:bold; margin:0 0 14px;">Về việc [Xin chủ trương / Phê duyệt kinh phí tổ chức...]</p>
-                    <p style="text-align:center;">Kính gửi: Đảng ủy, Ban Giám đốc Học viện An ninh nhân dân.</p>
-                    <p>Căn cứ Chương trình công tác Đoàn và phong trào thanh niên năm học ${y} - ${y + 1}; Ban Thường vụ Đoàn Học viện kính trình Đảng ủy, Ban Giám đốc Học viện xem xét, phê duyệt các nội dung sau:</p>
-                    <p><strong>1. Sự cần thiết và căn cứ đề xuất:</strong> ...</p>
-                    <p><strong>2. Nội dung đề nghị phê duyệt:</strong> ...</p>
-                    <p><strong>3. Dự trù kinh phí thực hiện (nếu có):</strong> ...</p>
-                    <p>Ban Thường vụ Đoàn Học viện kính trình Đảng ủy, Ban Giám đốc Học viện xem xét, quyết định./.</p>`
+                html: `${headerTable("TTr")}<h2 style="text-align:center; font-size:14pt; margin:12px 0 4px;">TỜ TRÌNH</h2><p style="text-align:center; font-weight:bold; margin:0 0 14px;">Về việc [Xin chủ trương / Phê duyệt kinh phí tổ chức...]</p><p style="text-align:center;">Kính gửi: Đảng ủy, Ban Giám đốc Học viện An ninh nhân dân.</p><p>Căn cứ Chương trình công tác Đoàn năm học ${y} - ${y + 1}; Ban Thường vụ Đoàn Học viện kính trình Đảng ủy, Ban Giám đốc Học viện xem xét, phê duyệt:</p><p><strong>1. Sự cần thiết:</strong> ...</p><p><strong>2. Nội dung đề nghị phê duyệt:</strong> ...</p><p><strong>3. Dự trù kinh phí (nếu có):</strong> ...</p>`
             },
             cv: {
                 file: `Mau_CongVan_DoanHV_${y}.doc`,
-                html: `${headerTable("CV")}
-                    <p style="font-size:12pt; margin-bottom:12px;">V/v [Trích yếu nội dung công văn...]</p>
-                    <p style="text-align:center; margin-bottom:14px;">Kính gửi: [Tên đơn vị nhận / Các Liên chi đoàn trực thuộc].</p>
-                    <p>Thực hiện kế hoạch công tác năm học ${y} - ${y + 1}, Ban Thường vụ Đoàn Học viện An ninh nhân dân đề nghị quý đơn vị phối hợp triển khai một số nội dung sau:</p>
-                    <p>1. ...</p>
-                    <p>2. Thời hạn gửi danh sách / báo cáo về Văn phòng Đoàn Học viện: trước ngày .../.../${y}.</p>
-                    <p>Đề nghị các đơn vị quan tâm phối hợp thực hiện./.</p>`
+                html: `${headerTable("CV")}<p style="font-size:12pt; margin-bottom:12px;">V/v [Trích yếu nội dung công văn...]</p><p style="text-align:center; margin-bottom:14px;">Kính gửi: [Tên đơn vị nhận / Các Liên chi đoàn trực thuộc].</p><p>Thực hiện kế hoạch công tác năm học ${y} - ${y + 1}, Ban Thường vụ Đoàn Học viện An ninh nhân dân đề nghị quý đơn vị phối hợp triển khai:</p><p>1. ...</p><p>2. Thời hạn gửi về Văn phòng Đoàn: trước ngày .../.../${y}.</p>`
             },
             bb: {
                 file: `Mau_BienBanHop_DoanHV_${y}.doc`,
-                html: `${headerTable("BB")}
-                    <h2 style="text-align:center; font-size:14pt; margin:12px 0 4px;">BIÊN BẢN HỌP</h2>
-                    <p style="text-align:center; font-weight:bold; margin:0 0 14px;">[Nội dung cuộc họp Ban Chấp hành / Giao ban Bộ phận]</p>
-                    <p><strong>I. THỜI GIAN, ĐỊA ĐIỂM:</strong> Hồi ... giờ ... phút, ngày ${d}/${m}/${y} tại ...</p>
-                    <p><strong>II. THÀNH PHẦN THAM DỰ:</strong></p>
-                    <p>- Chủ trì: Đ/c ...</p>
-                    <p>- Thư ký: Đ/c ...</p>
-                    <p>- Thành phần: Có mặt .../..., vắng ... (có lý do: ...).</p>
-                    <p><strong>III. NỘI DUNG CUỘC HỌP & Ý KIẾN THẢO LUẬN:</strong></p>
-                    <p>1. ...</p>
-                    <p><strong>IV. KẾT LUẬN CỦA CHỦ TRÌ:</strong></p>
-                    <p>- ...</p>
-                    <p>Cuộc họp kết thúc vào hồi ... giờ ... phút cùng ngày./.</p>`
+                html: `${headerTable("BB")}<h2 style="text-align:center; font-size:14pt; margin:12px 0 4px;">BIÊN BẢN HỌP</h2><p style="text-align:center; font-weight:bold; margin:0 0 14px;">[Nội dung cuộc họp Ban Chấp hành / Giao ban Bộ phận]</p><p><strong>I. THỜI GIAN, ĐỊA ĐIỂM:</strong> Hồi ... giờ ... phút, ngày ${d}/${m}/${y} tại ...</p><p><strong>II. THÀNH PHẦN THAM DỰ:</strong> ...</p><p><strong>III. NỘI DUNG & KẾT LUẬN:</strong> ...</p>`
             }
         };
 
         const picked = bodies[key];
         if (!picked) return;
-        const fullHtml = picked.html + `
-            <table style="width:100%; border-collapse:collapse; margin-top:24px;">
-                <tr>
-                    <td style="width:50%; vertical-align:top; font-size:11pt;">
-                        <strong><em>Nơi nhận:</em></strong><br>- Như trên;<br>- Lưu VP Đoàn.
-                    </td>
-                    <td style="width:50%; text-align:center; vertical-align:top; font-size:13pt;">
-                        <strong>TM. BAN THƯỜNG VỤ</strong><br><strong>BÍ THƯ</strong><br><br><br><br><em>(Ký, ghi rõ họ tên)</em>
-                    </td>
-                </tr>
-            </table>`;
-
+        const fullHtml = picked.html + `<table style="width:100%; border-collapse:collapse; margin-top:24px;"><tr><td style="width:50%; vertical-align:top; font-size:11pt;"><strong><em>Nơi nhận:</em></strong><br>- Như trên;<br>- Lưu VP Đoàn.</td><td style="width:50%; text-align:center; vertical-align:top; font-size:13pt;"><strong>TM. BAN THƯỜNG VỤ</strong><br><strong>BÍ THƯ</strong><br><br><br><br><em>(Ký, ghi rõ họ tên)</em></td></tr></table>`;
         this.downloadWordFromHTML(fullHtml, picked.file);
         UI.toast(`Đã tải xuống biểu mẫu chuẩn "${picked.file}"!`, "success");
     },
 
     // =========================================================================
-    // 5. TAB 5: TRÌNH TỰ ĐỘNG TỔNG HỢP BÁO CÁO TUẦN / THÁNG
+    // 5. TAB 6: TRÌNH TỰ ĐỘNG TỔNG HỢP BÁO CÁO TUẦN / THÁNG
     // =========================================================================
     initReportDates(period = "week") {
         this.reportPeriod = period;
@@ -1023,7 +1438,6 @@ const ThamMuuStage3 = {
 
         panel.innerHTML = `
             <div class="space-y-4">
-                <!-- Thanh cấu hình kỳ báo cáo -->
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -1036,7 +1450,6 @@ const ThamMuuStage3 = {
                             <button onclick="ThamMuuStage3.setReportPeriod('month')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${this.reportPeriod === 'month' ? 'bg-[#005BAA] text-white' : 'bg-slate-100 text-slate-600'}">Tháng này</button>
                         </div>
                     </div>
-
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                         <div class="sm:col-span-2">
                             <label class="block text-[10.5px] font-bold text-slate-500 uppercase mb-1">Từ ngày</label>
@@ -1060,7 +1473,6 @@ const ThamMuuStage3 = {
                             </button>
                         </div>
                     </div>
-
                     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                         <button onclick="ThamMuuStage3.exportReportWord()" class="bg-[#005BAA] hover:bg-[#0A3D7A] text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-sm transition">
                             <i class="fa-solid fa-file-word mr-1.5"></i>Xuất tệp Word (.doc)
@@ -1075,8 +1487,6 @@ const ThamMuuStage3 = {
                         <span class="text-[11px] text-slate-400 ml-auto"><i class="fa-solid fa-pen mr-1"></i>Nhấn trực tiếp vào văn bản bên dưới để biên tập trước khi xuất</span>
                     </div>
                 </div>
-
-                <!-- Trang giấy A4 chỉnh sửa trực tiếp -->
                 <div class="bg-slate-200/80 p-3 sm:p-6 rounded-2xl border border-slate-300 overflow-x-auto">
                     <div id="tm-rp-canvas" contenteditable="true"
                          class="bg-white max-w-[820px] min-h-[700px] mx-auto p-6 sm:p-12 shadow-lg rounded-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
@@ -1087,10 +1497,7 @@ const ThamMuuStage3 = {
             </div>`;
     },
 
-    setReportPeriod(period) {
-        this.initReportDates(period);
-        this.renderStage3Panel("report");
-    },
+    setReportPeriod(period) { this.initReportDates(period); this.renderStage3Panel("report"); },
 
     regenerateReport() {
         this.reportPeriod = "custom";
@@ -1158,71 +1565,37 @@ const ThamMuuStage3 = {
                     </td>
                 </tr>
             </table>
-
             <p style="text-align:center; font-weight:bold; font-size:14pt; margin:14px 0 4px;">BÁO CÁO</p>
             <p style="text-align:center; font-weight:bold; margin:0 0 16px;">${this.esc(this.reportTitle.replace(/^BÁO CÁO\s*/i, ""))}</p>
-
             <p style="margin:8px 0 4px;"><strong>I. TÌNH HÌNH CHUNG & SỐ LIỆU NỔI BẬT</strong></p>
-            <p style="margin:0 0 4px 14px;">Trong giai đoạn từ ngày <strong>${UI.formatDateVN(from)}</strong> đến ngày <strong>${UI.formatDateVN(to)}</strong>, Văn phòng Đoàn và các Bộ phận chuyên môn đã triển khai đồng bộ các mặt công tác, cụ thể:</p>
+            <p style="margin:0 0 4px 14px;">Trong giai đoạn từ ngày <strong>${UI.formatDateVN(from)}</strong> đến ngày <strong>${UI.formatDateVN(to)}</strong>, Văn phòng Đoàn và các Bộ phận chuyên môn đã triển khai đồng bộ các mặt công tác:</p>
             <p style="margin:0 0 3px 18px;">- Tổng số nhiệm vụ trong kỳ: <strong>${periodTasks.length}</strong> nhiệm vụ (Hoàn thành: <strong>${completedTasks.length}</strong>; Tỷ lệ: <strong>${periodTasks.length ? Math.round(completedTasks.length * 100 / periodTasks.length) : 0}%</strong>; Quá hạn toàn hệ thống: <strong>${overdueTasks.length}</strong>).</p>
             <p style="margin:0 0 3px 18px;">- Công tác văn thư, tham mưu: Ban hành/dự thảo <strong>${docsDi.length}</strong> văn bản đi; tiếp nhận và tổng hợp <strong>${docsDen.length}</strong> văn bản đến.</p>
             <p style="margin:0 0 8px 18px;">- Chương trình hoạt động & Lịch tuần: Tổ chức, tham dự <strong>${periodSchedules.length}</strong> hoạt động, hội nghị.</p>
-
             <p style="margin:10px 0 4px;"><strong>II. KẾT QUẢ TRIỂN KHAI THEO CÁC BỘ PHẬN CHUYÊN MÔN</strong></p>
             ${commSections}
-
             <p style="margin:10px 0 4px;"><strong>III. CÔNG TÁC VĂN BẢN THAM MƯU & ĐỢT TỔNG HỢP</strong></p>
             ${periodDocs.length === 0
                 ? `<p style="margin:0 0 4px 18px; font-style:italic;">- Không có văn bản mới phát sinh trong kỳ.</p>`
                 : periodDocs.slice(0, 12).map(d => `<p style="margin:0 0 3px 18px;">- [${d.category === "tham-muu" ? "Tham mưu" : "Tổng hợp"}] ${d.doc_code ? `Số ${this.esc(d.doc_code)}: ` : ""}${this.esc(d.title)} (${this.esc(d.status)}).</p>`).join("")}
-            ${this.aggregations.slice(0, 4).map(a => {
-                const items = a.items || [];
-                const done = items.filter(x => x.status === "Đã nộp" || x.status === "Nộp muộn").length;
-                return `<p style="margin:0 0 3px 18px;">- Đợt tổng hợp "${this.esc(a.title)}": Đã tiếp nhận <strong>${done}/${items.length}</strong> đơn vị.</p>`;
-            }).join("")}
-
             <p style="margin:10px 0 4px;"><strong>IV. TỒN TẠI, HẠN CHẾ & KIẾN NGHỊ</strong></p>
             ${overdueTasks.length === 0
                 ? `<p style="margin:0 0 4px 18px;">- Các nhiệm vụ cơ bản bám sát tiến độ đề ra, chưa phát sinh đầu việc quá hạn.</p>`
                 : overdueTasks.map(t => `<p style="margin:0 0 3px 18px;">- Nhiệm vụ quá hạn cần đôn đốc: ${this.esc(t.title)} (Hạn: ${UI.formatDateVN(t.deadline)}).</p>`).join("")}
-
             <p style="margin:10px 0 4px;"><strong>V. PHƯƠNG HƯỚNG, NHIỆM VỤ TRỌNG TÂM THỜI GIAN TỚI</strong></p>
             ${upcomingTasks.map(t => `<p style="margin:0 0 3px 18px;">- Tiếp tục triển khai: ${this.esc(t.title)} (Hạn: ${UI.formatDateVN(t.deadline)}).</p>`).join("")}
-            ${upcomingSchedules.map(s => `<p style="margin:0 0 3px 18px;">- Lịch công tác ngày ${UI.formatDateVN(s.date)} (${this.esc(s.time || s.session || "")}): ${this.esc(s.title || s.content || "")}${s.location ? ` tại ${this.esc(s.location)}` : ""}.</p>`).join("")}
+            ${upcomingSchedules.map(s => `<p style="margin:0 0 3px 18px;">- Lịch công tác ngày ${UI.formatDateVN(s.date)} (${this.esc(s.timeRange || s.session || "")}): ${this.esc(s.title || "")}${s.location ? ` tại ${this.esc(s.location)}` : ""}.</p>`).join("")}
             ${upcomingTasks.length === 0 && upcomingSchedules.length === 0 ? `<p style="margin:0 0 4px 18px;">- Tiếp tục bám sát chương trình công tác tháng và chỉ đạo của Đảng ủy, Ban Giám đốc Học viện.</p>` : ""}
-
             <table style="width:100%; border-collapse:collapse; margin-top:24px;">
                 <tr>
-                    <td style="width:48%; vertical-align:top; font-size:11.5pt;">
-                        <strong><em>Nơi nhận:</em></strong><br>
-                        - Ban Thường vụ Đoàn Học viện;<br>
-                        - Các Bộ phận chuyên môn;<br>
-                        - Lưu VP Đoàn.
-                    </td>
-                    <td style="width:52%; text-align:center; vertical-align:top;">
-                        <strong>TM. BAN THƯỜNG VỤ ĐOÀN HỌC VIỆN</strong><br>
-                        <strong>BÍ THƯ</strong><br><br><br><br>
-                        <em>(Ký, ghi rõ họ tên)</em>
-                    </td>
+                    <td style="width:48%; vertical-align:top; font-size:11.5pt;"><strong><em>Nơi nhận:</em></strong><br>- Ban Thường vụ Đoàn Học viện;<br>- Các Bộ phận chuyên môn;<br>- Lưu VP Đoàn.</td>
+                    <td style="width:52%; text-align:center; vertical-align:top;"><strong>TM. BAN THƯỜNG VỤ ĐOÀN HỌC VIỆN</strong><br><strong>BÍ THƯ</strong><br><br><br><br><em>(Ký, ghi rõ họ tên)</em></td>
                 </tr>
             </table>`;
     },
 
     buildWordDocBlob(innerHtml) {
-        const docHtml = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office"
-      xmlns:w="urn:schemas-microsoft-com:office:word"
-      xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="utf-8">
-<style>
-  @page { size: A4; margin: 2cm 1.5cm 2cm 3cm; }
-  body { font-family: "Times New Roman", Times, serif; font-size: 13.5pt; line-height: 1.45; color: #000; }
-  p { margin: 4pt 0; text-align: justify; }
-</style>
-</head>
-<body>${innerHtml}</body>
-</html>`;
+        const docHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>@page{size:A4;margin:2cm 1.5cm 2cm 3cm;}body{font-family:"Times New Roman",Times,serif;font-size:13.5pt;line-height:1.45;color:#000;}p{margin:4pt 0;text-align:justify;}</style></head><body>${innerHtml}</body></html>`;
         return new Blob(["\uFEFF", docHtml], { type: "application/msword;charset=utf-8" });
     },
 
@@ -1247,13 +1620,8 @@ const ThamMuuStage3 = {
     printReportPDF() {
         const html = document.getElementById("tm-rp-canvas")?.innerHTML || "";
         const win = window.open("", "_blank");
-        if (!win) {
-            UI.toast("Trình duyệt đang chặn cửa sổ in. Hãy cho phép Pop-up rồi thử lại!", "warning");
-            return;
-        }
-        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>In Báo cáo Đoàn Học viện</title>
-            <style>@page{size:A4;margin:2cm 1.5cm 2cm 3cm;}body{font-family:"Times New Roman",serif;font-size:13.5pt;line-height:1.45;color:#000;}</style>
-            </head><body>${html}</body></html>`);
+        if (!win) { UI.toast("Trình duyệt đang chặn cửa sổ in. Hãy cho phép Pop-up rồi thử lại!", "warning"); return; }
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>In Báo cáo Đoàn Học viện</title><style>@page{size:A4;margin:2cm 1.5cm 2cm 3cm;}body{font-family:"Times New Roman",serif;font-size:13.5pt;line-height:1.45;color:#000;}</style></head><body>${html}</body></html>`);
         win.document.close();
         win.focus();
         setTimeout(() => win.print(), 300);
@@ -1275,15 +1643,9 @@ const ThamMuuStage3 = {
         btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang lưu vào kho...`;
         try {
             await ThamMuuService.createDocument({
-                category: "tham-muu",
-                doc_code: code,
-                doc_type: "Báo cáo",
-                title,
-                issuer_or_receiver: "Ban Thường vụ Đoàn Học viện",
-                issue_date: formatISO(new Date()),
-                deadline: null,
-                status: "Dự thảo",
-                folder_tag: "Báo cáo định kỳ",
+                category: "tham-muu", doc_code: code, doc_type: "Báo cáo", title,
+                issuer_or_receiver: "Ban Thường vụ Đoàn Học viện", issue_date: formatISO(new Date()),
+                deadline: null, status: "Dự thảo", folder_tag: "Báo cáo định kỳ",
                 summary: `Tổng hợp tự động giai đoạn ${UI.formatDateVN(this.reportFrom)} - ${UI.formatDateVN(this.reportTo)}.`,
                 ocr_text: plainText.slice(0, 8000)
             }, file, ModuleApp.currentUser, "Bản dự thảo tạo tự động từ Trình tổng hợp báo cáo");
@@ -1299,7 +1661,7 @@ const ThamMuuStage3 = {
     },
 
     // =========================================================================
-    // 6. LIÊN THÔNG 1 CHẠM LÊN LỊCH TUẦN CHUNG
+    // 6. LIÊN THÔNG 1 CHẠM LÊN LỊCH TUẦN CHUNG & GIAO VIỆC LIÊN THÔNG
     // =========================================================================
     openScheduleModal(docId) {
         const d = ThamMuuApp.docs.find(x => x.id === docId);
@@ -1339,19 +1701,10 @@ const ThamMuuStage3 = {
 
         const schedules = DataService.getSchedules() || [];
         schedules.push({
-            id: "sch-" + Date.now(),
-            title,
-            date,
-            session,
-            timeRange,
-            location,
-            category,
+            id: "sch-" + Date.now(), title, date, session, timeRange, location, category,
             ownerLabel: commObj ? commObj.name : "Tham mưu, tổng hợp",
-            leadPerson,
-            participants: "",
-            note: "Tạo từ Kho văn bản Tham mưu",
-            createdBy: ModuleApp.currentUser.username,
-            sourceDocId: this.scheduleDocId || null
+            leadPerson, participants: "", note: "Tạo từ Kho văn bản Tham mưu",
+            createdBy: ModuleApp.currentUser.username, sourceDocId: this.scheduleDocId || null
         });
         DataService.saveSchedules(schedules);
         DataService.addLog(ModuleApp.currentUser.fullName, "Đưa văn bản lên Lịch tuần chung", `${title} (${UI.formatDateVN(date)})`);
@@ -1359,82 +1712,6 @@ const ThamMuuStage3 = {
         UI.toast("Đã thêm sự kiện vào Lịch tuần chung thành công!", "success");
     },
 
-    // =========================================================================
-    // 7. GẮN KẾT MƯỢT VÀO VÒNG ĐỜI ThamMuuApp
-    // =========================================================================
-    installHooks() {
-        if (typeof ThamMuuApp === "undefined" || this._hooked) return;
-        this._hooked = true;
-
-        const origMount = ThamMuuApp.mount.bind(ThamMuuApp);
-        const origReload = ThamMuuApp.reload.bind(ThamMuuApp);
-        const origSwitch = ThamMuuApp.switchSubTab.bind(ThamMuuApp);
-        const origRenderTable = ThamMuuApp.renderTable.bind(ThamMuuApp);
-        const origRenderViewerMeta = ThamMuuApp.renderViewerMeta.bind(ThamMuuApp);
-        
-        ThamMuuApp.renderViewerMeta = function (d, activeVer) {
-            origRenderViewerMeta(d, activeVer);
-            ThamMuuStage3.injectCalendarButtons();
-        };
-
-        ThamMuuApp.pushToTask = function (docId) {
-            ThamMuuStage3.openPushTaskModal(docId);
-        };
-
-        ThamMuuApp.mount = async function () {
-            await origMount();
-            ThamMuuStage3.ensureContainersAndModals();
-        };
-
-        ThamMuuApp.reload = async function () {
-            ThamMuuStage3.ensureContainersAndModals();
-            await Promise.all([origReload(), ThamMuuStage3.loadAggregations()]);
-            ThamMuuStage3.renderSubTabsExtended();
-            if (["aggregations", "folders", "report"].includes(this.subTab)) {
-                ThamMuuStage3.renderStage3Panel(this.subTab);
-            }
-        };
-
-        ThamMuuApp.renderSubTabs = function () {
-            ThamMuuStage3.ensureContainersAndModals();
-            ThamMuuStage3.renderSubTabsExtended();
-        };
-
-        ThamMuuApp.switchSubTab = function (tabId) {
-            ThamMuuStage3.ensureContainersAndModals();
-            const filterBar = document.getElementById("tm-filter-bar");
-            const tableWrap = document.getElementById("tm-table-wrap");
-            const s3Panel = document.getElementById("tm-stage3-panel");
-
-            if (["aggregations", "folders", "report"].includes(tabId)) {
-                this.subTab = tabId;
-                ThamMuuStage3.renderSubTabsExtended();
-                if (filterBar) filterBar.classList.add("hidden");
-                if (tableWrap) tableWrap.classList.add("hidden");
-                if (s3Panel) {
-                    s3Panel.classList.remove("hidden");
-                    ThamMuuStage3.renderStage3Panel(tabId);
-                }
-            } else {
-                if (filterBar) filterBar.classList.remove("hidden");
-                if (tableWrap) tableWrap.classList.remove("hidden");
-                if (s3Panel) s3Panel.classList.add("hidden");
-                origSwitch(tabId);
-            }
-        };
-
-        ThamMuuApp.renderTable = function () {
-            origRenderTable();
-            ThamMuuStage3.injectCalendarButtons();
-        };
-
-        ThamMuuApp.renderViewerMeta = function (d, activeVer) {
-            origRenderViewerMeta(d, activeVer);
-            ThamMuuStage3.injectCalendarButtons();
-        };
-    },
-
-    // Modal chọn Bộ phận khi bấm nút "Đẩy thành Nhiệm vụ" từ bảng văn bản
     openPushTaskModal(docId) {
         const d = ThamMuuApp.docs.find(x => x.id === docId);
         if (!d) return;
@@ -1480,7 +1757,6 @@ const ThamMuuStage3 = {
             document.body.appendChild(m);
         }
 
-        // Tự động đoán Bộ phận liên quan từ trích yếu & thẻ túi hồ sơ
         let autoComm = "tham-muu";
         const hay = `${d.title} ${d.folder_tag} ${d.summary}`;
         if (typeof ThamMuuOCR !== "undefined") {
@@ -1512,45 +1788,29 @@ const ThamMuuStage3 = {
         const priority = DataService.getDaysRemaining(deadline) <= 2 ? "Khẩn" : "Thường";
 
         tasks.unshift({
-            id: Date.now(),
-            title,
+            id: Date.now(), title,
             description: d.summary || `Giao từ văn bản ${d.doc_type} (${d.issuer_or_receiver || "Văn phòng Đoàn"}).`,
-            committeeId: targetComm,
-            deadline,
-            status: "Đang thực hiện",
-            priority,
-            progress: 10,
+            committeeId: targetComm, deadline, status: "Đang thực hiện", priority, progress: 10,
             assignedBy: `${ModuleApp.currentUser.fullName} (Tham mưu - Tổng hợp)`,
             evidenceNote: d.has_file ? `Văn bản gốc v${d.current_version}: ${d.file_name}` : "",
-            evidenceLink: d.file_url || "",
-            directives: [],
-            urgedCount: 0
+            evidenceLink: d.file_url || "", directives: [], urgedCount: 0
         });
 
         if (targetComm !== "tham-muu") {
             const cObj = DataService.getSubcommitteeById(targetComm);
             DataService.addNotification(
-                targetComm,
-                "info",
-                "Nhiệm vụ mới từ Văn bản Tham mưu",
+                targetComm, "info", "Nhiệm vụ mới từ Văn bản Tham mưu",
                 `Tham mưu chuyển nhiệm vụ "${title}" (Hạn: ${UI.formatDateVN(deadline)}).${d.has_file ? " Có tệp PDF/Word gốc đính kèm." : ""}`,
                 ModuleApp.currentUser.fullName
             );
             if (alsoTrackTM) {
                 tasks.unshift({
-                    id: Date.now() + 1,
-                    title: `[Theo dõi tổng hợp] ${title}`,
+                    id: Date.now() + 1, title: `[Theo dõi tổng hợp] ${title}`,
                     description: `Đôn đốc Bộ phận ${cObj ? cObj.shortName : targetComm} triển khai và tổng hợp báo cáo kết quả.`,
-                    committeeId: "tham-muu",
-                    deadline,
-                    status: "Đang thực hiện",
-                    priority,
-                    progress: 10,
+                    committeeId: "tham-muu", deadline, status: "Đang thực hiện", priority, progress: 10,
                     assignedBy: `${ModuleApp.currentUser.fullName} (Điều phối văn bản)`,
                     evidenceNote: d.has_file ? `Văn bản gốc v${d.current_version}: ${d.file_name}` : "",
-                    evidenceLink: d.file_url || "",
-                    directives: [],
-                    urgedCount: 0
+                    evidenceLink: d.file_url || "", directives: [], urgedCount: 0
                 });
             }
         }
@@ -1560,6 +1820,96 @@ const ThamMuuStage3 = {
         document.getElementById("tm-s3-modal-pushtask").classList.add("hidden");
         UI.toast("Đã giao nhiệm vụ liên thông (kèm tệp gốc) thành công!", "success");
     },
+
+    // =========================================================================
+    // 7. GẮN KẾT MƯỢT VÀO VÒNG ĐỜI ThamMuuApp
+    // =========================================================================
+    installHooks() {
+        if (typeof ThamMuuApp === "undefined" || this._hooked) return;
+        this._hooked = true;
+
+        // Bổ sung trạng thái "Chờ cấp số" vào danh sách trạng thái Tham mưu
+        if (typeof ThamMuuService !== "undefined" && Array.isArray(ThamMuuService.STATUS_MAP["tham-muu"])) {
+            if (!ThamMuuService.STATUS_MAP["tham-muu"].includes("Chờ cấp số")) {
+                ThamMuuService.STATUS_MAP["tham-muu"].splice(2, 0, "Chờ cấp số");
+            }
+        }
+
+        const origBadge = ThamMuuApp.getStatusBadge.bind(ThamMuuApp);
+        ThamMuuApp.getStatusBadge = function (status) {
+            if (status === "Chờ cấp số") {
+                return `<span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Chờ cấp số</span>`;
+            }
+            return origBadge(status);
+        };
+
+        const origMount = ThamMuuApp.mount.bind(ThamMuuApp);
+        const origReload = ThamMuuApp.reload.bind(ThamMuuApp);
+        const origSwitch = ThamMuuApp.switchSubTab.bind(ThamMuuApp);
+        const origRenderTable = ThamMuuApp.renderTable.bind(ThamMuuApp);
+        const origRenderViewerMeta = ThamMuuApp.renderViewerMeta.bind(ThamMuuApp);
+
+        ThamMuuApp.mount = async function () {
+            await origMount();
+            ThamMuuStage3.ensureContainersAndModals();
+        };
+
+        ThamMuuApp.reload = async function () {
+            ThamMuuStage3.ensureContainersAndModals();
+            await Promise.all([
+                origReload(),
+                ThamMuuStage3.loadAggregations(),
+                ThamMuuStage3.loadCentralDecisions()
+            ]);
+            ThamMuuStage3.renderSubTabsExtended();
+            if (["registry", "aggregations", "folders", "report"].includes(this.subTab)) {
+                ThamMuuStage3.renderStage3Panel(this.subTab);
+            }
+        };
+
+        ThamMuuApp.renderSubTabs = function () {
+            ThamMuuStage3.ensureContainersAndModals();
+            ThamMuuStage3.renderSubTabsExtended();
+        };
+
+        ThamMuuApp.switchSubTab = function (tabId) {
+            ThamMuuStage3.ensureContainersAndModals();
+            const filterBar = document.getElementById("tm-filter-bar");
+            const tableWrap = document.getElementById("tm-table-wrap");
+            const s3Panel = document.getElementById("tm-stage3-panel");
+
+            if (["registry", "aggregations", "folders", "report"].includes(tabId)) {
+                this.subTab = tabId;
+                ThamMuuStage3.renderSubTabsExtended();
+                if (filterBar) filterBar.classList.add("hidden");
+                if (tableWrap) tableWrap.classList.add("hidden");
+                if (s3Panel) {
+                    s3Panel.classList.remove("hidden");
+                    ThamMuuStage3.renderStage3Panel(tabId);
+                }
+            } else {
+                if (filterBar) filterBar.classList.remove("hidden");
+                if (tableWrap) tableWrap.classList.add("hidden");
+                if (tableWrap) tableWrap.classList.remove("hidden");
+                if (s3Panel) s3Panel.classList.add("hidden");
+                origSwitch(tabId);
+            }
+        };
+
+        ThamMuuApp.renderTable = function () {
+            origRenderTable();
+            ThamMuuStage3.injectCalendarButtons();
+        };
+
+        ThamMuuApp.renderViewerMeta = function (d, activeVer) {
+            origRenderViewerMeta(d, activeVer);
+            ThamMuuStage3.injectCalendarButtons();
+        };
+
+        ThamMuuApp.pushToTask = function (docId) {
+            ThamMuuStage3.openPushTaskModal(docId);
+        };
+    }
 };
 
 ThamMuuStage3.installHooks();
