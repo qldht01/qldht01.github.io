@@ -17,6 +17,10 @@ const ToChucUxUpgrade = {
     partyBookMode: "all", // all | -NQ/ĐTN | -NX/ĐTN
     selectedPartyIds: new Set(),
     selectedDecIds: new Set(),
+    _lastPartyPageIds: [],
+    _lastPartyFilteredIds: [],
+    _lastDecPageIds: [],
+    _lastDecFilteredIds: [],
     _installed: false,
 
     esc(str) {
@@ -33,6 +37,31 @@ const ToChucUxUpgrade = {
         // Các bản ghi đã gắn rõ là văn bản chung (bên Tham mưu) -> không hiện ở Sổ Phát triển Đảng
         if (d.doc_group && d.doc_group !== "phat-trien-dang") return false;
         return /-(NQ|NX)\/ĐTN/i.test(d.doc_symbol || "") || d.doc_group === "phat-trien-dang";
+    },
+
+    togglePageSelect(kind, checked) {
+        const ids = kind === "party" ? this._lastPartyPageIds : this._lastDecPageIds;
+        const set = kind === "party" ? this.selectedPartyIds : this.selectedDecIds;
+        ids.forEach(id => {
+            if (checked) set.add(id);
+            else set.delete(id);
+        });
+        ToChucApp.renderActiveContent();
+    },
+
+    toggleRowSelect(kind, id, checked) {
+        const set = kind === "party" ? this.selectedPartyIds : this.selectedDecIds;
+        if (checked) set.add(id);
+        else set.delete(id);
+        ToChucApp.renderActiveContent();
+    },
+
+    bulkDeleteFiltered(kind) {
+        if (kind === "party") {
+            this.bulkSoftDelete("tc_party_records", [...this._lastPartyFilteredIds], "Hồ sơ Đảng đang lọc");
+        } else {
+            this.bulkSoftDelete("tc_decisions", [...this._lastDecFilteredIds], "Sổ Đảng đang lọc");
+        }
     },
 
     _buildCompleteChecklist(recordType) {
@@ -432,6 +461,14 @@ const ToChucUxUpgrade = {
         }
     },
 
+    _renameTab2ToPartyBook() {
+        const btn = document.getElementById("tc-tab-decisions");
+        if (!btn) return;
+        const partyDecCount = (ToChucApp.decisions || []).filter(d => this._isPartyDecision(d)).length;
+        const badge = document.getElementById("tc-badge-decisions");
+        btn.innerHTML = `<i class="fa-solid fa-book-bookmark text-[#005BAA]"></i>2. Sổ Phát triển Đảng <span id="tc-badge-decisions" class="${badge ? badge.className : "px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700"}">${partyDecCount}</span>`;
+    },
+
     // =========================================================================
     // CÀI ĐẶT MÓC NỐI VÀO ToChucService & ToChucApp
     // =========================================================================
@@ -447,7 +484,6 @@ const ToChucUxUpgrade = {
             const rows = (await this._request(`tc_decisions?select=seq_no,doc_symbol,doc_group,deleted_at&year_num=eq.${yearNum}`)) || [];
             let maxSeq = 0;
             rows.forEach(r => {
-                // Nếu đang lấy số cho 2 sổ Đảng -> chỉ đếm các bản ghi thuộc nhóm phat-trien-dang
                 if (isPartyBook && r.doc_group && r.doc_group !== "phat-trien-dang") return;
                 if (!isPartyBook && r.doc_group === "phat-trien-dang") return;
                 if ((r.doc_symbol || "").toUpperCase().endsWith(suffix.toUpperCase())) {
@@ -490,16 +526,11 @@ const ToChucUxUpgrade = {
         }
 
         // 2. Đổi nhãn Tab 2 thành "2. Sổ Phát triển Đảng" và thêm nút "Gửi Tham mưu cấp số" trên Header
-        const origRenderTabs = ToChucApp.renderTabs;
-        if (typeof origRenderTabs === "function") {
-            ToChucApp.renderTabs = function () {
-                origRenderTabs.call(this);
-                const partyDecCount = (this.decisions || []).filter(d => ToChucUxUpgrade._isPartyDecision(d)).length;
-                document.querySelectorAll("button").forEach(btn => {
-                    if (btn.textContent.includes("2. Sổ vào số tập trung")) {
-                        btn.innerHTML = `<i class="fa-solid fa-book-bookmark mr-1"></i>2. Sổ Phát triển Đảng <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-black/15">${partyDecCount}</span>`;
-                    }
-                });
+        const origRenderTabBadges = ToChucApp.renderTabBadges;
+        if (typeof origRenderTabBadges === "function") {
+            ToChucApp.renderTabBadges = function () {
+                origRenderTabBadges.call(this);
+                ToChucUxUpgrade._renameTab2ToPartyBook();
             };
         }
 
@@ -507,7 +538,6 @@ const ToChucUxUpgrade = {
         if (typeof origRenderShell === "function") {
             ToChucApp.renderShell = function (host) {
                 origRenderShell.call(this, host);
-                // Cập nhật tiêu đề banner cho đúng nghiệp vụ sau khi bàn giao Sổ tập trung sang Tham mưu
                 const h2 = host.querySelector("h2");
                 if (h2 && h2.textContent.includes("Sổ vào số Quyết định tập trung")) {
                     h2.textContent = "Phát triển Đảng (2 Sổ riêng) & Quản lý Tổ chức Đoàn";
@@ -521,6 +551,7 @@ const ToChucUxUpgrade = {
                     sendBtn.onclick = () => ToChucUxUpgrade.openSendDraftModal();
                     btnGroup.insertBefore(sendBtn, btnGroup.lastElementChild);
                 }
+                ToChucUxUpgrade._renameTab2ToPartyBook();
             };
         }
 
@@ -565,6 +596,8 @@ const ToChucUxUpgrade = {
             };
 
             const pageIds = pageItems.map(r => r.id);
+            ToChucUxUpgrade._lastPartyPageIds = pageIds;
+            ToChucUxUpgrade._lastPartyFilteredIds = filtered.map(x => x.id);
             const allChecked = pageIds.length > 0 && pageIds.every(id => ToChucUxUpgrade.selectedPartyIds.has(id));
             const selectedCount = ToChucUxUpgrade.selectedPartyIds.size;
 
@@ -592,7 +625,7 @@ const ToChucUxUpgrade = {
 
                     return `
                     <tr class="hover:bg-slate-50/80 border-b border-slate-100">
-                        <td class="py-2 px-2 text-center align-top"><input type="checkbox" ${ToChucUxUpgrade.selectedPartyIds.has(r.id) ? "checked" : ""} onchange="if(this.checked) ToChucUxUpgrade.selectedPartyIds.add('${r.id}'); else ToChucUxUpgrade.selectedPartyIds.delete('${r.id}'); ToChucApp.renderActiveContent()" class="w-3.5 h-3.5 accent-[#0F766E]"></td>
+                        <td class="py-2 px-2 text-center align-top"><input type="checkbox" ${ToChucUxUpgrade.selectedPartyIds.has(r.id) ? "checked" : ""} onchange="ToChucUxUpgrade.toggleRowSelect('party', '${r.id}', this.checked)" class="w-3.5 h-3.5 accent-[#0F766E]"></td>
                         <td class="py-2 px-3 align-top">
                             <div class="font-extrabold text-xs text-slate-800">${this.esc(r.full_name)}</div>
                             <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
@@ -648,7 +681,7 @@ const ToChucUxUpgrade = {
                     <span class="text-slate-500">Tick vào ô đầu dòng để xóa nhiều, hoặc dọn nhanh bộ lọc hiện tại.</span>
                     <div class="flex items-center gap-2">
                         ${selectedCount > 0 ? `<button onclick="ToChucUxUpgrade.bulkSoftDelete('tc_party_records', [...ToChucUxUpgrade.selectedPartyIds], 'Hồ sơ Đảng đã chọn')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">Xóa đã chọn (${selectedCount})</button>` : ""}
-                        <button onclick="ToChucUxUpgrade.bulkSoftDelete('tc_party_records', ${JSON.stringify(filtered.map(x => x.id))}, 'toàn bộ đang lọc')" class="px-2.5 py-1 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Xóa toàn bộ đang lọc (${filtered.length})</button>
+                        <button onclick="ToChucUxUpgrade.bulkDeleteFiltered('party')" class="px-2.5 py-1 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Xóa toàn bộ đang lọc (${filtered.length})</button>
                     </div>
                 </div>` : ""}
 
@@ -656,7 +689,7 @@ const ToChucUxUpgrade = {
                     <table class="w-full text-left border-collapse">
                         <thead class="bg-slate-50 text-[10px] font-extrabold text-slate-500 uppercase border-b border-slate-200">
                             <tr>
-                                <th class="py-2 px-2 w-8 text-center"><input type="checkbox" ${allChecked ? "checked" : ""} onchange="const ids=${JSON.stringify(pageIds)}; if(this.checked) ids.forEach(i=>ToChucUxUpgrade.selectedPartyIds.add(i)); else ids.forEach(i=>ToChucUxUpgrade.selectedPartyIds.delete(i)); ToChucApp.renderActiveContent()" class="w-3.5 h-3.5 accent-[#0F766E]"></th>
+                                <th class="py-2 px-2 w-8 text-center"><input type="checkbox" ${allChecked ? "checked" : ""} onchange="ToChucUxUpgrade.togglePageSelect('party', this.checked)" class="w-3.5 h-3.5 accent-[#0F766E]"></th>
                                 <th class="py-2 px-3">Quần chúng / Đảng viên & Chi đoàn</th>
                                 <th class="py-2 px-3">Hồ sơ giấy</th>
                                 <th class="py-2 px-3">Trạng thái</th>
@@ -705,6 +738,8 @@ const ToChucUxUpgrade = {
 
             const isLead = this.canLeadAction();
             const pageIds = pageItems.map(d => d.id);
+            ToChucUxUpgrade._lastDecPageIds = pageIds;
+            ToChucUxUpgrade._lastDecFilteredIds = filtered.map(x => x.id);
             const allChecked = pageIds.length > 0 && pageIds.every(id => ToChucUxUpgrade.selectedDecIds.has(id));
             const selectedCount = ToChucUxUpgrade.selectedDecIds.size;
 
@@ -712,7 +747,7 @@ const ToChucUxUpgrade = {
                 ? `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400 italic">Chưa có bản ghi nào trong sổ này khớp bộ lọc hiện tại.</td></tr>`
                 : pageItems.map(d => `
                     <tr class="hover:bg-slate-50 border-b border-slate-100">
-                        <td class="py-2 px-2 text-center"><input type="checkbox" ${ToChucUxUpgrade.selectedDecIds.has(d.id) ? "checked" : ""} onchange="if(this.checked) ToChucUxUpgrade.selectedDecIds.add('${d.id}'); else ToChucUxUpgrade.selectedDecIds.delete('${d.id}'); ToChucApp.renderActiveContent()" class="w-3.5 h-3.5 accent-[#0F766E]"></td>
+                        <td class="py-2 px-2 text-center"><input type="checkbox" ${ToChucUxUpgrade.selectedDecIds.has(d.id) ? "checked" : ""} onchange="ToChucUxUpgrade.toggleRowSelect('dec', '${d.id}', this.checked)" class="w-3.5 h-3.5 accent-[#0F766E]"></td>
                         <td class="py-2 px-3 font-mono font-black text-xs text-[#005BAA] whitespace-nowrap">${this.esc(d.doc_symbol)}</td>
                         <td class="py-2 px-3 text-xs text-slate-600 whitespace-nowrap">${d.issue_date ? UI.formatDateVN(d.issue_date) : "—"}</td>
                         <td class="py-2 px-3 text-xs font-bold text-slate-800">${this.esc(d.title)}</td>
@@ -728,7 +763,6 @@ const ToChucUxUpgrade = {
 
             container.innerHTML = `
             <div class="space-y-3">
-                <!-- Thanh chọn 2 Quyển sổ Phát triển Đảng độc lập + Ghi chú bàn giao Sổ tập trung -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-teal-50/70 border border-teal-200 rounded-xl p-3">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button onclick="ToChucUxUpgrade.partyBookMode='all'; ToChucUxUpgrade.decPage=1; ToChucApp.renderActiveContent()"
@@ -783,7 +817,7 @@ const ToChucUxUpgrade = {
                     <span class="text-slate-500">Tick vào ô đầu dòng để xóa nhiều, hoặc dùng nút bên phải để dọn nhanh bộ lọc hiện tại.</span>
                     <div class="flex items-center gap-2">
                         ${selectedCount > 0 ? `<button onclick="ToChucUxUpgrade.bulkSoftDelete('tc_decisions', [...ToChucUxUpgrade.selectedDecIds], 'Sổ Đảng đã chọn')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">Xóa đã chọn (${selectedCount})</button>` : ""}
-                        <button onclick="ToChucUxUpgrade.bulkSoftDelete('tc_decisions', ${JSON.stringify(filtered.map(x => x.id))}, 'Sổ Đảng đang lọc')" class="px-2.5 py-1 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Xóa toàn bộ đang lọc (${filtered.length})</button>
+                        <button onclick="ToChucUxUpgrade.bulkDeleteFiltered('dec')" class="px-2.5 py-1 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Xóa toàn bộ đang lọc (${filtered.length})</button>
                     </div>
                 </div>` : ""}
 
@@ -791,7 +825,7 @@ const ToChucUxUpgrade = {
                     <table class="w-full text-left border-collapse">
                         <thead class="bg-slate-50 text-[10px] font-extrabold text-slate-500 uppercase border-b border-slate-200">
                             <tr>
-                                <th class="py-2 px-2 w-8 text-center"><input type="checkbox" ${allChecked ? "checked" : ""} onchange="const ids=${JSON.stringify(pageIds)}; if(this.checked) ids.forEach(i=>ToChucUxUpgrade.selectedDecIds.add(i)); else ids.forEach(i=>ToChucUxUpgrade.selectedDecIds.delete(i)); ToChucApp.renderActiveContent()" class="w-3.5 h-3.5 accent-[#0F766E]"></th>
+                                <th class="py-2 px-2 w-8 text-center"><input type="checkbox" ${allChecked ? "checked" : ""} onchange="ToChucUxUpgrade.togglePageSelect('dec', this.checked)" class="w-3.5 h-3.5 accent-[#0F766E]"></th>
                                 <th class="py-2 px-3">Số, ký hiệu</th>
                                 <th class="py-2 px-3">Ngày ban hành</th>
                                 <th class="py-2 px-3">Trích yếu / Họ tên</th>
