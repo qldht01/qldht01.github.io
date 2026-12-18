@@ -1362,7 +1362,7 @@ const AdminApp = {
         const users = DataService.getUsers();
         const u = users.find(x => x.id === id);
         if (!u) return;
-        const np = prompt(`Nhập mật khẩu mới cho tài khoản "${u.username}" (tối thiểu 6 ký tự):`, "123456");
+        const np = prompt(`Nhập mật khẩu mới cho tài khoản "${u.username}" (tối thiểu 6 ký tự):`, "Hvan@123");
         if (!np || !np.trim()) return;
         if (np.trim().length < 6) {
             UI.toast("Mật khẩu mới phải có tối thiểu 6 ký tự!", "error");
@@ -1463,7 +1463,7 @@ const AdminApp = {
                 if (cols.length >= 4) {
                     const [rawUser, rawPass, fullName, role, committeeId] = cols;
                     const username = String(rawUser || "").trim().toLowerCase().split("@")[0];
-                    const password = (rawPass && rawPass.length >= 6) ? rawPass : "123456";
+                    const password = (rawPass && rawPass.length >= 6) ? rawPass : "Hvan@123";
                     if (username && !users.some(u => u.username.toLowerCase() === username)) {
                         const finalRole = role || "module";
                         const assigns = (finalRole === "module" && committeeId)
