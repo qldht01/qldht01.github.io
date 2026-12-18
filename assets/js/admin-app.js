@@ -1142,15 +1142,16 @@ const AdminApp = {
         document.getElementById("modal-account-title").innerHTML = `<i class="fa-solid fa-user-pen mr-2 text-amber-300"></i>Chỉnh sửa thông tin & phân quyền`;
         document.getElementById("btn-save-account").textContent = "Lưu cập nhật";
 
+        // Khóa tên đăng nhập khi sửa để luôn khớp 1-1 với Supabase Auth
         const userInp = document.getElementById("acc-username");
         userInp.value = u.username;
-        userInp.readOnly = false;
-        userInp.classList.remove("bg-slate-100", "text-slate-500", "cursor-not-allowed");
+        userInp.readOnly = true;
+        userInp.classList.add("bg-slate-100", "text-slate-500", "cursor-not-allowed");
 
         const passInp = document.getElementById("acc-password");
         passInp.required = false;
         passInp.value = "";
-        passInp.placeholder = "Để trống nếu giữ nguyên mật khẩu";
+        passInp.placeholder = "Để trống nếu giữ nguyên mật khẩu (tối thiểu 6 ký tự)";
         document.getElementById("acc-password-label").textContent = "Mật khẩu mới (tùy chọn)";
 
         document.getElementById("acc-fullname").value = u.fullName || "";
@@ -1176,19 +1177,24 @@ const AdminApp = {
         }
     },
 
-    handleSaveAccount(e) {
+    async handleSaveAccount(e) {
         e.preventDefault();
         const users = DataService.getUsers();
         const editId = document.getElementById("acc-edit-id").value.trim();
-        const username = document.getElementById("acc-username").value.trim().toLowerCase();
+        const username = document.getElementById("acc-username").value.trim().toLowerCase().split("@")[0];
         const role = document.getElementById("acc-role").value;
         const fullName = document.getElementById("acc-fullname").value.trim();
         const rankTitle = document.getElementById("acc-ranktitle").value.trim();
         const email = document.getElementById("acc-email").value.trim();
         const passwordVal = document.getElementById("acc-password").value.trim();
+        const saveBtn = document.getElementById("btn-save-account");
 
         if (!username || /\s/.test(username)) {
             UI.toast("Tên đăng nhập không được để trống và không chứa dấu cách!", "error");
+            return;
+        }
+        if ((!editId || passwordVal) && passwordVal.length < 6) {
+            UI.toast("Mật khẩu phải có tối thiểu 6 ký tự theo chuẩn bảo mật Supabase Auth!", "error");
             return;
         }
 
@@ -1221,7 +1227,6 @@ const AdminApp = {
                 );
                 if (!ok) return;
 
-                // Tự động hạ đồng chí cũ xuống Hỗ trợ tại các Bộ phận bị trùng
                 conflicts.forEach(({ comm, existingLead }) => {
                     const target = users.find(u => u.id === existingLead.id);
                     if (!target) return;
@@ -1240,180 +1245,269 @@ const AdminApp = {
             primaryCommitteeId = primary ? primary.committeeId : null;
         }
 
-        // Chế độ cập nhật tài khoản đã cấp
-        if (editId) {
-            const idx = users.findIndex(u => u.id === editId);
-            if (idx === -1) return;
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Đang đồng bộ...";
+        }
 
-            if (users.some(u => u.id !== editId && u.username.toLowerCase() === username)) {
-                UI.toast(`Tên đăng nhập "${username}" đã được sử dụng cho tài khoản khác!`, "error");
+        try {
+            // Chế độ cập nhật tài khoản đã cấp
+            if (editId) {
+                const idx = users.findIndex(u => u.id === editId);
+                if (idx === -1) return;
+
+                if (passwordVal) {
+                    await DataService.manageAuthAccount({
+                        action: "update_password",
+                        username: users[idx].username,
+                        password: passwordVal
+                    });
+                }
+
+                users[idx].fullName = fullName;
+                users[idx].rankTitle = rankTitle;
+                users[idx].email = email;
+                delete users[idx].password; // Không lưu mật khẩu chữ rõ vào kv_store
+
+                if (users[idx].id !== this.currentUser.id) {
+                    users[idx].role = role;
+                    users[idx].committeeId = primaryCommitteeId;
+                    users[idx].assignments = role === "module" ? assignments : [];
+                }
+
+                DataService.saveUsers(users);
+
+                if (users[idx].id === this.currentUser.id) {
+                    this.currentUser = users[idx];
+                    AuthGuard.setSession(users[idx]);
+                    this.renderLogosAndUser();
+                }
+
+                DataService.addLog(this.currentUser.fullName, "Cập nhật tài khoản", `${users[idx].fullName} (${users[idx].username} - ${users[idx].role})`);
+                this.closeAccountModal();
+                this.renderAccountsView();
+                UI.toast(`Đã cập nhật tài khoản "${users[idx].username}" thành công!`, "success");
                 return;
             }
 
-            const oldUsername = users[idx].username;
-            users[idx].username = username;
-            users[idx].fullName = fullName;
-            users[idx].rankTitle = rankTitle;
-            users[idx].email = email;
-
-            if (users[idx].id !== this.currentUser.id) {
-                users[idx].role = role;
-                users[idx].committeeId = primaryCommitteeId;
-                users[idx].assignments = role === "module" ? assignments : [];
-            }
-            if (passwordVal) {
-                users[idx].password = passwordVal;
+            // Chế độ cấp tài khoản mới -> tự động tạo trên Supabase Auth & user_profiles
+            if (users.some(u => u.username.toLowerCase() === username)) {
+                UI.toast("Tên đăng nhập đã tồn tại trong hệ thống!", "error");
+                return;
             }
 
+            const authRes = await DataService.manageAuthAccount({
+                action: "create",
+                username,
+                password: passwordVal,
+                fullName,
+                rankTitle,
+                role,
+                committeeId: primaryCommitteeId,
+                assignments: role === "module" ? assignments : []
+            });
+
+            const newUser = {
+                id: authRes.id || ("u-" + Date.now()),
+                username,
+                fullName,
+                rankTitle,
+                role,
+                committeeId: primaryCommitteeId,
+                assignments: role === "module" ? assignments : [],
+                status: "active",
+                email,
+                createdAt: formatISO(new Date())
+            };
+
+            users.push(newUser);
             DataService.saveUsers(users);
-
-            if (oldUsername !== username) {
-                const schedules = DataService.getSchedules();
-                let changed = false;
-                schedules.forEach(s => {
-                    if (s.createdBy === oldUsername) {
-                        s.createdBy = username;
-                        changed = true;
-                    }
-                });
-                if (changed) DataService.saveSchedules(schedules);
-            }
-
-            if (users[idx].id === this.currentUser.id) {
-                this.currentUser = users[idx];
-                AuthGuard.setSession(users[idx]);
-                this.renderLogosAndUser();
-            }
-
-            const logDetail = oldUsername !== username
-                ? `${users[idx].fullName} (đổi tên đăng nhập: ${oldUsername} -> ${username})`
-                : `${users[idx].fullName} (${users[idx].username} - ${users[idx].role})`;
-
-            DataService.addLog(this.currentUser.fullName, "Cập nhật tài khoản", logDetail);
+            DataService.addLog(this.currentUser.fullName, "Cấp tài khoản mới", `${newUser.fullName} (${newUser.username} - ${role})`);
             this.closeAccountModal();
             this.renderAccountsView();
-            UI.toast(`Đã cập nhật tài khoản "${users[idx].username}" thành công!`, "success");
-            return;
+            UI.toast(`Đã cấp tài khoản "${newUser.username}" và đồng bộ bảo mật Auth thành công!`, "success");
+        } catch (err) {
+            UI.toast(err.message || "Lỗi đồng bộ tài khoản lên máy chủ Auth.", "error");
+        } finally {
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.textContent = editId ? "Lưu cập nhật" : "Tạo tài khoản";
+            }
         }
-
-        // Chế độ cấp tài khoản mới
-        if (users.some(u => u.username.toLowerCase() === username)) {
-            UI.toast("Tên đăng nhập đã tồn tại trong hệ thống!", "error");
-            return;
-        }
-
-        const newUser = {
-            id: "u-" + Date.now(),
-            username,
-            password: passwordVal || "123",
-            fullName,
-            rankTitle,
-            role,
-            committeeId: primaryCommitteeId,
-            assignments: role === "module" ? assignments : [],
-            status: "active",
-            email,
-            createdAt: formatISO(new Date())
-        };
-
-        users.push(newUser);
-        DataService.saveUsers(users);
-        DataService.addLog(this.currentUser.fullName, "Cấp tài khoản mới", `${newUser.fullName} (${newUser.username} - ${role})`);
-        this.closeAccountModal();
-        this.renderAccountsView();
-        UI.toast(`Đã cấp tài khoản "${newUser.username}" thành công!`, "success");
     },
 
-    toggleLockAccount(id) {
+    async toggleLockAccount(id) {
         const users = DataService.getUsers();
         const u = users.find(x => x.id === id);
         if (!u) return;
-        u.status = u.status === "active" ? "locked" : "active";
-        DataService.saveUsers(users);
-        DataService.addLog(this.currentUser.fullName, u.status === "locked" ? "Khóa tài khoản" : "Mở khóa tài khoản", u.username);
-        this.renderAccountsView();
-        UI.toast(`Đã ${u.status === "locked" ? "khóa" : "mở khóa"} tài khoản ${u.username}.`, "warning");
+        const nextStatus = u.status === "active" ? "locked" : "active";
+
+        try {
+            await DataService.manageAuthAccount({
+                action: "set_status",
+                username: u.username,
+                status: nextStatus
+            });
+            u.status = nextStatus;
+            DataService.saveUsers(users);
+            DataService.addLog(this.currentUser.fullName, nextStatus === "locked" ? "Khóa tài khoản" : "Mở khóa tài khoản", u.username);
+            this.renderAccountsView();
+            UI.toast(`Đã ${nextStatus === "locked" ? "khóa" : "mở khóa"} tài khoản ${u.username}.`, "warning");
+        } catch (err) {
+            UI.toast(err.message || "Không thể thay đổi trạng thái tài khoản trên Auth.", "error");
+        }
     },
 
-    resetPassword(id) {
+    async resetPassword(id) {
         const users = DataService.getUsers();
         const u = users.find(x => x.id === id);
         if (!u) return;
-        const np = prompt(`Nhập mật khẩu mới cho tài khoản "${u.username}":`, "123456");
+        const np = prompt(`Nhập mật khẩu mới cho tài khoản "${u.username}" (tối thiểu 6 ký tự):`, "123456");
         if (!np || !np.trim()) return;
-        u.password = np.trim();
-        DataService.saveUsers(users);
-        DataService.addLog(this.currentUser.fullName, "Đặt lại mật khẩu", `Tài khoản ${u.username}`);
-        this.renderAccountsView();
-        UI.toast(`Đã cập nhật mật khẩu cho tài khoản ${u.username}.`, "success");
+        if (np.trim().length < 6) {
+            UI.toast("Mật khẩu mới phải có tối thiểu 6 ký tự!", "error");
+            return;
+        }
+
+        try {
+            await DataService.manageAuthAccount({
+                action: "update_password",
+                username: u.username,
+                password: np.trim()
+            });
+            delete u.password;
+            DataService.saveUsers(users);
+            DataService.addLog(this.currentUser.fullName, "Đặt lại mật khẩu", `Tài khoản ${u.username}`);
+            this.renderAccountsView();
+            UI.toast(`Đã đổi mật khẩu bảo mật cho tài khoản ${u.username}.`, "success");
+        } catch (err) {
+            UI.toast(err.message || "Không thể đặt lại mật khẩu trên Auth.", "error");
+        }
     },
 
-    deleteAccount(id) {
-        if (!confirm("Đồng chí có chắc chắn muốn xóa vĩnh viễn tài khoản này?")) return;
-        const users = DataService.getUsers().filter(u => u.id !== id);
-        DataService.saveUsers(users);
-        DataService.addLog(this.currentUser.fullName, "Xóa tài khoản", `ID ${id}`);
+    async deleteAccount(id) {
+        const users = DataService.getUsers();
+        const target = users.find(u => u.id === id);
+        if (!target) return;
+        if (!confirm(`Đồng chí có chắc chắn muốn xóa vĩnh viễn tài khoản "${target.username}"?`)) return;
+
+        try {
+            await DataService.manageAuthAccount({
+                action: "delete",
+                username: target.username
+            });
+        } catch (err) {
+            // Nếu tài khoản cũ chưa từng tồn tại trên Auth thì vẫn cho xóa sạch khỏi kv_store
+            if (!String(err.message || "").includes("Không tìm thấy")) {
+                UI.toast(err.message || "Không thể xóa tài khoản trên Auth.", "error");
+                return;
+            }
+        }
+
+        const remaining = users.filter(u => u.id !== id);
+        DataService.saveUsers(remaining);
+        DataService.addLog(this.currentUser.fullName, "Xóa tài khoản", `${target.fullName} (${target.username})`);
         this.renderAccountsView();
-        UI.toast("Đã xóa tài khoản khỏi hệ thống.", "info");
+        UI.toast(`Đã xóa vĩnh viễn tài khoản "${target.username}".`, "info");
     },
 
-    handleUpdateProfile(e) {
+    async handleUpdateProfile(e) {
         e.preventDefault();
         const users = DataService.getUsers();
         const idx = users.findIndex(u => u.id === this.currentUser.id);
         if (idx === -1) return;
 
-        users[idx].fullName = document.getElementById("profile-fullname").value.trim();
-        users[idx].rankTitle = document.getElementById("profile-ranktitle").value.trim();
-        users[idx].email = document.getElementById("profile-email").value.trim();
         const newPass = document.getElementById("profile-newpass").value.trim();
-        if (newPass) users[idx].password = newPass;
+        if (newPass && newPass.length < 6) {
+            UI.toast("Mật khẩu mới phải có tối thiểu 6 ký tự!", "error");
+            return;
+        }
 
-        DataService.saveUsers(users);
-        this.currentUser = users[idx];
-        document.getElementById("profile-newpass").value = "";
-        this.renderLogosAndUser();
-        this.renderAccountsView();
-        UI.toast("Đã lưu cập nhật thông tin tài khoản cá nhân.", "success");
+        try {
+            if (newPass) {
+                await DataService.manageAuthAccount({
+                    action: "update_password",
+                    username: users[idx].username,
+                    password: newPass
+                });
+            }
+
+            users[idx].fullName = document.getElementById("profile-fullname").value.trim();
+            users[idx].rankTitle = document.getElementById("profile-ranktitle").value.trim();
+            users[idx].email = document.getElementById("profile-email").value.trim();
+            delete users[idx].password;
+
+            DataService.saveUsers(users);
+            this.currentUser = users[idx];
+            document.getElementById("profile-newpass").value = "";
+            this.renderLogosAndUser();
+            this.renderAccountsView();
+            UI.toast("Đã lưu cập nhật thông tin tài khoản cá nhân.", "success");
+        } catch (err) {
+            UI.toast(err.message || "Không thể cập nhật mật khẩu lên Auth.", "error");
+        }
     },
 
     handleImportCSV(event) {
         const file = event.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
             const users = DataService.getUsers();
             let added = 0;
-            lines.slice(1).forEach(line => {
+            let failed = 0;
+
+            for (const line of lines.slice(1)) {
                 const cols = line.split(",").map(c => c.trim());
                 if (cols.length >= 4) {
-                    const [username, password, fullName, role, committeeId] = cols;
-                    if (username && !users.some(u => u.username === username)) {
+                    const [rawUser, rawPass, fullName, role, committeeId] = cols;
+                    const username = String(rawUser || "").trim().toLowerCase().split("@")[0];
+                    const password = (rawPass && rawPass.length >= 6) ? rawPass : "123456";
+                    if (username && !users.some(u => u.username.toLowerCase() === username)) {
                         const finalRole = role || "module";
                         const assigns = (finalRole === "module" && committeeId)
                             ? [{ committeeId, level: "support", permissions: [...DEFAULT_SUPPORT_PERMISSION_KEYS] }]
                             : [];
-                        users.push({
-                            id: "u-" + Date.now() + "-" + added,
-                            username,
-                            password: password || "123",
-                            fullName,
-                            rankTitle: "Cán bộ Bộ phận",
-                            role: finalRole,
-                            committeeId: committeeId || null,
-                            assignments: assigns,
-                            status: "active",
-                            email: `${username}@hvannd.edu.vn`,
-                            createdAt: formatISO(new Date())
-                        });
-                        added++;
+                        try {
+                            const authRes = await DataService.manageAuthAccount({
+                                action: "create",
+                                username,
+                                password,
+                                fullName,
+                                rankTitle: "Cán bộ Bộ phận",
+                                role: finalRole,
+                                committeeId: committeeId || null,
+                                assignments: assigns
+                            });
+                            users.push({
+                                id: authRes.id || ("u-" + Date.now() + "-" + added),
+                                username,
+                                fullName,
+                                rankTitle: "Cán bộ Bộ phận",
+                                role: finalRole,
+                                committeeId: committeeId || null,
+                                assignments: assigns,
+                                status: "active",
+                                email: `${username}@hvannd.edu.vn`,
+                                createdAt: formatISO(new Date())
+                            });
+                            added++;
+                        } catch (err) {
+                            console.error(`Lỗi import tài khoản ${username}:`, err);
+                            failed++;
+                        }
                     }
                 }
-            });
+            }
             DataService.saveUsers(users);
             this.renderAccountsView();
-            UI.toast(`Đã nhập thành công ${added} tài khoản từ tệp CSV.`, "success");
+            UI.toast(
+                failed > 0
+                    ? `Đã nhập ${added} tài khoản, bỏ qua ${failed} tài khoản lỗi (xem F12).`
+                    : `Đã nhập và đồng bộ Auth thành công ${added} tài khoản từ tệp CSV.`,
+                failed > 0 ? "warning" : "success"
+            );
         };
         reader.readAsText(file, "UTF-8");
         event.target.value = "";
