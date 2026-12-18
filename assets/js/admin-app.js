@@ -1119,7 +1119,7 @@ const AdminApp = {
 
         const passInp = document.getElementById("acc-password");
         passInp.required = true;
-        passInp.value = "123456";
+        passInp.value = "Hvan@123";
         passInp.placeholder = "Nhập mật khẩu khởi tạo...";
         document.getElementById("acc-password-label").innerHTML = `Mật khẩu khởi tạo <span class="text-rose-500">*</span>`;
 
