@@ -982,10 +982,10 @@ const AdminApp = {
                     <div class="mb-1">${AuthGuard.getRoleBadgeHTML(u.role)}</div>
                     ${scopeHtml}
                 </td>
-                <td class="px-4 py-3 text-center">
+                <td class="px-4 py-3 text-center whitespace-nowrap">
                     ${u.status === "active"
-                        ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Đang hoạt động</span>`
-                        : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700"><i class="fa-solid fa-lock text-[10px]"></i>Đã khóa</span>`}
+                        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>Đang hoạt động</span>`
+                        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap"><i class="fa-solid fa-lock text-[10px] shrink-0"></i>Đã khóa</span>`}
                 </td>
                 <td class="px-4 py-3 text-center whitespace-nowrap">
                     <button onclick="AdminApp.openEditAccountModal('${u.id}')" title="Sửa thông tin & phân quyền" class="text-xs bg-blue-50 hover:bg-blue-100 text-[#005BAA] px-2.5 py-1.5 rounded-lg font-semibold transition mr-1">
