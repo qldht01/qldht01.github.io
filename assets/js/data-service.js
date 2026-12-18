@@ -452,6 +452,20 @@ const DataService = {
         }
         this.clearAuthSession();
     },
+
+    async manageAuthAccount(payload) {
+        const res = await fetch(`${this._sbUrl}/functions/v1/admin-users`, {
+            method: "POST",
+            headers: {
+                "apikey": this._sbKey,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Không thể đồng bộ tài khoản lên Supabase Auth.");
+        return data;
+    },
 };
 
 // Tự động gắn Authorization: Bearer <JWT> cho mọi yêu cầu gửi tới Supabase
