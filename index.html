@@ -227,7 +227,9 @@
         }
 
         // Chờ đồng bộ dữ liệu xong mới kiểm tra phiên đăng nhập hợp lệ
+        // Chỉ đồng bộ & tự động vào trang chủ nếu trình duyệt đã có sẵn thẻ JWT hợp lệ
         window.addEventListener("DOMContentLoaded", async () => {
+            if (!DataService.getAuthSession()) return;
             try {
                 await DataService.syncFromServer();
                 const existing = AuthGuard.getSession();
@@ -236,6 +238,7 @@
                 }
             } catch (err) {
                 console.error("Lỗi đồng bộ máy chủ:", err);
+                DataService.clearAuthSession();
             }
         });
 
@@ -255,8 +258,13 @@
             e.preventDefault();
             const username = document.getElementById("login-username").value.trim();
             const password = document.getElementById("login-password").value;
+            const remember = document.getElementById("remember-username")?.checked;
             const errBox = document.getElementById("login-error");
+            const errText = document.getElementById("login-error-text");
+            const btn = document.getElementById("btn-login-submit");
+
             if (errBox) errBox.classList.add("hidden");
+            if (btn) btn.disabled = true;
 
             try {
                 await DataService.signInWithSupabase(username, password);
@@ -268,15 +276,21 @@
                     await DataService.signOutSupabase();
                     throw new Error("Tài khoản chưa được cấp quyền hoặc đang bị khóa.");
                 }
+
+                if (remember) localStorage.setItem("t01_remember_user", username);
+                else localStorage.removeItem("t01_remember_user");
+
                 AuthGuard.setSession(user);
                 window.location.href = AuthGuard.getHomeUrlForUser(user, false);
             } catch (err) {
-                if (errBox) {
-                    errBox.textContent = err.message || "Đăng nhập thất bại.";
+                if (errBox && errText) {
+                    errText.textContent = err.message || "Đăng nhập thất bại.";
                     errBox.classList.remove("hidden");
                 } else {
                     alert(err.message);
                 }
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
     </script>

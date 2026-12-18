@@ -7,6 +7,13 @@
 
 const AuthGuard = {
     getSession() {
+        // Nếu không có thẻ JWT của Supabase Auth thì xóa phiên cũ luôn
+        if (typeof DataService !== "undefined" && typeof DataService.getAuthSession === "function") {
+            if (!DataService.getAuthSession()) {
+                localStorage.removeItem(STORAGE_KEYS.SESSION);
+                return null;
+            }
+        }
         try {
             const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
             if (!raw) return null;
@@ -106,12 +113,11 @@ const AuthGuard = {
         return user;
     },
 
-    logout(inSubfolder = false) {
-        const user = this.getSession();
-        if (user) {
-            DataService.addLog(user.fullName, "Đăng xuất", "Kết thúc phiên làm việc an toàn.");
+    logout(isSubfolder = false) {
+        if (typeof DataService !== "undefined" && typeof DataService.signOutSupabase === "function") {
+            DataService.signOutSupabase();
         }
-        this.clearSession();
-        window.location.href = inSubfolder ? "../index.html" : "index.html";
-    }
+        localStorage.removeItem(STORAGE_KEYS.SESSION);
+        window.location.href = isSubfolder ? "../index.html" : "index.html";
+    },
 };
