@@ -361,7 +361,7 @@ const DataService = {
     // BẢO MẬT SUPABASE AUTH (JWT) — DÁN VÀO TRONG const DataService = { ... }
     // =========================================================================
     _AUTH_STORAGE_KEY: "qldh_sb_auth_session_v1",
-    _EMAIL_DOMAIN: "đtn.hvannd",
+    _EMAIL_DOMAIN: "dtn.hvannd",
 
     _saveAuthSession(data) {
         if (!data || !data.access_token) return;
