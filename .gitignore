@@ -2,3 +2,4 @@
 data/
 .env
 system-map.html
+system-map-auto-update/

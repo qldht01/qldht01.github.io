@@ -355,5 +355,123 @@ const DataService = {
 
     exportAllJSON() {
         return JSON.stringify({ exportedAt: new Date().toISOString(), ...this._cache }, null, 2);
-    }
+    },
+
+    // =========================================================================
+    // BẢO MẬT SUPABASE AUTH (JWT) — DÁN VÀO TRONG const DataService = { ... }
+    // =========================================================================
+    _AUTH_STORAGE_KEY: "qldh_sb_auth_session_v1",
+    _EMAIL_DOMAIN: "đtn.hvannd",
+
+    _saveAuthSession(data) {
+        if (!data || !data.access_token) return;
+        const expiresAt = data.expires_at
+            ? data.expires_at * 1000
+            : Date.now() + ((data.expires_in || 3600) * 1000);
+        const session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            expires_at: expiresAt,
+            user_id: data.user?.id || null,
+            email: data.user?.email || ""
+        };
+        localStorage.setItem(this._AUTH_STORAGE_KEY, JSON.stringify(session));
+    },
+
+    getAuthSession() {
+        try {
+            return JSON.parse(localStorage.getItem(this._AUTH_STORAGE_KEY) || "null");
+        } catch {
+            return null;
+        }
+    },
+
+    clearAuthSession() {
+        localStorage.removeItem(this._AUTH_STORAGE_KEY);
+    },
+
+    async signInWithSupabase(username, password) {
+        const cleanUser = String(username || "").trim().toLowerCase();
+        const email = cleanUser.includes("@") ? cleanUser : `${cleanUser}@${this._EMAIL_DOMAIN}`;
+        const res = await fetch(`${this._sbUrl}/auth/v1/token?grant_type=password`, {
+            method: "POST",
+            headers: {
+                "apikey": this._sbKey,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error_description || data.msg || "Tên đăng nhập hoặc mật khẩu không chính xác");
+        }
+        this._saveAuthSession(data);
+        return data;
+    },
+
+    async getValidAccessToken() {
+        const s = this.getAuthSession();
+        if (!s || !s.access_token) return null;
+        // Nếu token còn hạn trên 2 phút thì dùng luôn
+        if (s.expires_at && Date.now() < s.expires_at - 120000) {
+            return s.access_token;
+        }
+        // Sắp hết hạn -> tự động xin cấp lại token mới bằng refresh_token
+        if (!s.refresh_token) return null;
+        try {
+            const res = await fetch(`${this._sbUrl}/auth/v1/token?grant_type=refresh_token`, {
+                method: "POST",
+                headers: {
+                    "apikey": this._sbKey,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ refresh_token: s.refresh_token })
+            });
+            if (!res.ok) {
+                this.clearAuthSession();
+                return null;
+            }
+            const data = await res.json();
+            this._saveAuthSession(data);
+            return data.access_token;
+        } catch {
+            return s.access_token;
+        }
+    },
+
+    async signOutSupabase() {
+        const s = this.getAuthSession();
+        if (s?.access_token) {
+            fetch(`${this._sbUrl}/auth/v1/logout`, {
+                method: "POST",
+                headers: {
+                    "apikey": this._sbKey,
+                    "Authorization": `Bearer ${s.access_token}`
+                }
+            }).catch(() => {});
+        }
+        this.clearAuthSession();
+    },
 };
+
+// Tự động gắn Authorization: Bearer <JWT> cho mọi yêu cầu gửi tới Supabase
+(function installSupabaseJwtInterceptor() {
+    if (window.__sbJwtInterceptorInstalled) return;
+    window.__sbJwtInterceptorInstalled = true;
+
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init = {}) {
+        const url = typeof input === "string" ? input : (input?.url || "");
+        if (typeof DataService !== "undefined" && DataService._sbUrl && url.startsWith(DataService._sbUrl)) {
+            if (!url.includes("/auth/v1/token")) {
+                const token = await DataService.getValidAccessToken();
+                if (token) {
+                    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+                    headers.set("Authorization", `Bearer ${token}`);
+                    init = { ...init, headers };
+                }
+            }
+        }
+        return nativeFetch(input, init);
+    };
+})();

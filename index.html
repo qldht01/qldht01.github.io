@@ -256,44 +256,27 @@
             const username = document.getElementById("login-username").value.trim();
             const password = document.getElementById("login-password").value;
             const errBox = document.getElementById("login-error");
-            const errText = document.getElementById("login-error-text");
-            const submitBtn = document.getElementById("btn-login-submit");
-
-            errBox.classList.add("hidden");
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang kiểm tra...</span>`;
+            if (errBox) errBox.classList.add("hidden");
 
             try {
-                if (DataService.getUsers().length === 0) {
-                    await DataService.syncFromServer();
-                }
-
-                const user = DataService.findUser(username, password);
-                if (!user) {
-                    errBox.classList.remove("hidden");
-                    errText.textContent = "Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.";
-                    return;
-                }
-                if (user.status !== "active") {
-                    errBox.classList.remove("hidden");
-                    errText.textContent = "Tài khoản này hiện đang bị khóa. Vui lòng liên hệ Admin Văn phòng Đoàn.";
-                    return;
-                }
-
-                if (document.getElementById("remember-username")?.checked) {
-                    localStorage.setItem("t01_remember_user", username);
-                } else {
-                    localStorage.removeItem("t01_remember_user");
+                await DataService.signInWithSupabase(username, password);
+                await DataService.syncFromServer();
+                const user = DataService.getUsers().find(
+                    u => (u.username || "").toLowerCase() === username.toLowerCase()
+                );
+                if (!user || user.status === "locked") {
+                    await DataService.signOutSupabase();
+                    throw new Error("Tài khoản chưa được cấp quyền hoặc đang bị khóa.");
                 }
                 AuthGuard.setSession(user);
-                DataService.addLog(user.fullName, "Đăng nhập hệ thống", `Vai trò: ${user.role}`);
                 window.location.href = AuthGuard.getHomeUrlForUser(user, false);
             } catch (err) {
-                errBox.classList.remove("hidden");
-                errText.textContent = "Không kết nối được máy chủ dữ liệu. Vui lòng thử lại sau vài giây.";
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>Đăng nhập ngay</span><i class="fa-solid fa-arrow-right"></i>`;
+                if (errBox) {
+                    errBox.textContent = err.message || "Đăng nhập thất bại.";
+                    errBox.classList.remove("hidden");
+                } else {
+                    alert(err.message);
+                }
             }
         }
     </script>
