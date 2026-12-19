@@ -739,14 +739,14 @@ const ThiDuaStage3 = {
                         <input type="checkbox" ${checked ? "checked" : ""} onchange="ThiDuaStage3.toggleGbSelect('${this.esc(r.key)}', this.checked)" class="w-3.5 h-3.5 accent-amber-600 cursor-pointer">
                     </td>
                     <td class="py-2.5 px-2.5">
-                        <div class="font-extrabold text-xs text-slate-800">${this.esc(r.full_name)}</div>
+                        <div class="font-extrabold text-xs text-slate-800">${this.esc(r.full_name).replace(/\r?\n/g, "<br>")}</div>
                         <div class="flex flex-wrap items-center gap-1 mt-0.5">
                             <span class="text-[10px] text-slate-500">${r.target_type === "tap-the" ? "Tập thể" : "Cá nhân"}${r.position_title ? ` • ${this.esc(r.position_title)}` : ""}</span>
                             ${r.isDup ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9.5px] font-black" title="${this.esc(r.dupReason)}"><i class="fa-solid fa-clone mr-0.5"></i>Trùng ${r.dupCount}x</span>` : ""}
                             ${r.multiYearCount > 1 ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9.5px] font-bold">${r.multiYearCount} năm</span>` : ""}
                         </div>
                     </td>
-                    <td class="py-2.5 px-2 text-xs text-slate-700 font-semibold">${this.esc(r.unit_name || "—")}</td>
+                    <td class="py-2.5 px-2 text-xs text-slate-700 font-semibold">${this.esc(r.unit_name || "—").replace(/\r?\n/g, "<br>")}</td>
                     <td class="py-2.5 px-2">
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.sourceType === "title" ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-blue-50 text-[#005BAA] border border-blue-200"}">
                             ${r.sourceType === "title" ? "Danh hiệu" : "Khen thưởng"}
@@ -1032,7 +1032,7 @@ const ThiDuaStage3 = {
             <div style="text-align:center;font-weight:bold;font-size:13pt;margin-bottom:8pt;">PHỤ LỤC ${this.reportIncludeRanking && st.rankings.length ? "2" : "1"}: DANH SÁCH KHEN THƯỞNG & DANH HIỆU</div>
             <table>
                 <thead><tr><th>STT</th><th>Họ tên / Tập thể</th><th>Đơn vị</th><th>Hình thức / Danh hiệu</th><th>Cấp khen</th><th>Số QĐ</th><th>Trạng thái</th></tr></thead>
-                <tbody>${golden.map((g, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${this.esc(g.full_name)}</td><td>${this.esc(g.unit_name)}</td><td>${this.esc(g.award_title)}</td><td>${this.esc(g.award_level)}</td><td style="text-align:center;">${this.esc(g.decision_no || "—")}</td><td>${this.esc(g.status)}</td></tr>`).join("")}</tbody>
+                <tbody>${golden.map((g, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${this.esc(g.full_name).replace(/\r?\n/g, "<br>")}</td><td>${this.esc(g.unit_name).replace(/\r?\n/g, "<br>")}</td><td>${this.esc(g.award_title)}</td><td>${this.esc(g.award_level)}</td><td style="text-align:center;">${this.esc(g.decision_no || "—")}</td><td>${this.esc(g.status)}</td></tr>`).join("")}</tbody>
             </table>` : "";
 
         return `
@@ -1935,14 +1935,16 @@ const ThiDuaUXPatch = {
                 }
             }
 
-            // D. Căn đều cột Tập thể / Cá nhân & gắn nhãn cảnh báo lệch cấp từng dòng
+            // D. Căn đều cột Tập thể / Cá nhân, tách thẳng hàng nhóm nhiều thành viên & gắn nhãn lệch cấp
             if (tableEl) {
+                const normSpace = s => String(s || "").replace(/\s+/g, " ").trim();
                 const rows = [...tableEl.querySelectorAll("tbody tr")];
                 rows.forEach(tr => {
                     const cells = tr.querySelectorAll("td");
                     if (cells.length < 5) return;
 
                     const nameCell = cells[1];
+                    const unitCell = cells[2];
                     if (nameCell && !nameCell.dataset.tdAligned) {
                         const badge = [...nameCell.querySelectorAll("span")].find(s => /^(Cá nhân|Tập thể)$/i.test(s.textContent.trim()));
                         if (badge) {
@@ -1951,11 +1953,35 @@ const ThiDuaUXPatch = {
                         }
                     }
 
+                    const nameTxt = normSpace((nameCell?.textContent || "").replace(/^(Cá nhân|Tập thể)/i, ""));
+                    const matchedNom = campNoms.find(n => {
+                        const fn = normSpace(n.full_name);
+                        return fn && nameTxt.includes(fn);
+                    });
+
+                    // Hiển thị từng thành viên trên 1 dòng khớp ngang từng đơn vị trên bảng Web
+                    if (matchedNom && !tr.dataset.tdMultilineFormatted && (/\r?\n/.test(matchedNom.full_name || "") || /\r?\n/.test(matchedNom.unit_name || ""))) {
+                        const nameLines = String(matchedNom.full_name || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                        const unitLines = String(matchedNom.unit_name || "").split(/\r?\n/).map(s => s.trim());
+                        const badge = [...nameCell.querySelectorAll("span")].find(s => /^(Cá nhân|Tập thể)$/i.test(s.textContent.trim()));
+                        const badgeHtml = badge ? badge.outerHTML : "";
+                        const posHtml = matchedNom.position_title
+                            ? `<div class="text-[11px] text-slate-400 mt-0.5">${this.esc(matchedNom.position_title)}</div>`
+                            : "";
+
+                        nameCell.classList.add("align-top");
+                        nameCell.innerHTML = `${badgeHtml}<div class="font-bold text-slate-800 space-y-0.5 leading-snug">${nameLines.map(l => `<div>${this.esc(l)}</div>`).join("\n")}</div>${posHtml}`;
+                        if (unitCell) {
+                            unitCell.classList.add("align-top");
+                            const padTop = badge && unitLines.length === nameLines.length ? "pt-5 " : "";
+                            unitCell.innerHTML = `<div class="${padTop}space-y-0.5 leading-snug text-slate-700">${unitLines.map(u => `<div>${u ? this.esc(u) : "&nbsp;"}</div>`).join("\n")}</div>`;
+                        }
+                        tr.dataset.tdMultilineFormatted = "1";
+                    }
+
                     const formCell = cells[3];
                     if (formCell) {
                         const oldTag = formCell.querySelector("[data-td-mismatch-tag]");
-                        const nameTxt = (nameCell?.textContent || "").replace(/^(Cá nhân|Tập thể)/i, "").trim();
-                        const matchedNom = campNoms.find(n => nameTxt.includes(n.full_name));
                         const check = matchedNom ? this.isNomineeMismatched(matchedNom, campLevel) : { mismatch: false };
                         if (check.mismatch) {
                             if (!oldTag) {
@@ -2378,21 +2404,61 @@ const ThiDuaUXPatch = {
 
         const collectives = valid.filter(n => n.target_type === "tap-the");
         const individuals = valid.filter(n => n.target_type !== "tap-the");
+        
+        const makeRowHtml = (r, i) => {
+            const rawNames = String(r.full_name || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            const rawUnitsAll = String(r.unit_name || "").split(/\r?\n/).map(s => s.trim());
+            const rawUnitsNonEmpty = rawUnitsAll.filter(Boolean);
+
+            if (rawNames.length >= 2) {
+                const n = rawNames.length;
+                const sharedSingleUnit = rawUnitsNonEmpty.length <= 1;
+                const posHtml = r.position_title ? `<br><i>${this.esc(r.position_title)}</i>` : "";
+
+                return rawNames.map((nameLine, k) => {
+                    const isFirst = k === 0;
+                    const isLast = k === n - 1;
+                    const isGroupHeader = isFirst && rawUnitsAll.length === n && rawUnitsAll[0] === "" && rawUnitsNonEmpty.length > 0;
+                    const nameCell = isGroupHeader
+                        ? `<b>${this.esc(nameLine)}</b>`
+                        : `${this.esc(nameLine)}${isLast ? posHtml : ""}`;
+                    const unitLine = rawUnitsAll.length === n ? (rawUnitsAll[k] || "") : (rawUnitsNonEmpty[k] || "");
+
+                    // Ẩn nét kẻ ngang giữa các thành viên để trông như 1 ô liền mạch nhưng vẫn thẳng dòng tuyệt đối
+                    const padTop = isFirst ? "4pt" : "1.5pt";
+                    const padBot = isLast ? "4pt" : "1.5pt";
+                    const topBorder = isFirst ? "border-top:1px solid #000;" : "border-top:none;mso-border-top-alt:none;";
+                    const botBorder = isLast ? "border-bottom:1px solid #000;" : "border-bottom:none;mso-border-bottom-alt:none;";
+                    const innerCellStyle = `${topBorder}${botBorder}padding:${padTop} 4pt ${padBot} 4pt;vertical-align:top;`;
+
+                    const sttTd = isFirst ? `<td rowspan="${n}" style="text-align:center;vertical-align:middle;">${i + 1}</td>` : "";
+                    const unitTd = sharedSingleUnit
+                        ? (isFirst ? `<td rowspan="${n}" style="vertical-align:middle;">${this.esc(rawUnitsNonEmpty[0] || "—")}</td>` : "")
+                        : `<td style="${innerCellStyle}">${this.esc(unitLine)}</td>`;
+                    const formTd = isFirst ? `<td rowspan="${n}" style="vertical-align:middle;">${this.esc(r.award_form || "")}</td>` : "";
+                    const achTd = isFirst ? `<td rowspan="${n}" style="vertical-align:middle;">${this.esc(r.achievement || "Hoàn thành xuất sắc nhiệm vụ")}</td>` : "";
+
+                    return `<tr>${sttTd}<td style="${innerCellStyle}">${nameCell}</td>${unitTd}${formTd}${achTd}</tr>`;
+                }).join("");
+            }
+
+            return `
+                <tr>
+                    <td style="text-align:center;vertical-align:middle;">${i + 1}</td>
+                    <td><b>${this.esc(r.full_name)}</b>${r.position_title ? `<br><i>${this.esc(r.position_title)}</i>` : ""}</td>
+                    <td style="vertical-align:middle;">${this.esc(r.unit_name || "—")}</td>
+                    <td style="vertical-align:middle;">${this.esc(r.award_form || "")}</td>
+                    <td style="vertical-align:middle;">${this.esc(r.achievement || "Hoàn thành xuất sắc nhiệm vụ")}</td>
+                </tr>`;
+        };
 
         const makeTable = (title, rows) => !rows.length ? "" : `
             <p style="font-weight:bold;margin:8pt 0 4pt 0;">${title} (${rows.length}):</p>
             <table>
                 <thead><tr><th style="width:7%;">STT</th><th style="width:26%;">Họ tên / Tên tập thể</th><th style="width:18%;">Đơn vị</th><th style="width:22%;">Hình thức đề nghị</th><th>Thành tích tóm tắt</th></tr></thead>
-                <tbody>${rows.map((r, i) => `
-                    <tr>
-                        <td style="text-align:center;">${i + 1}</td>
-                        <td><b>${this.esc(r.full_name)}</b>${r.position_title ? `<br><i>${this.esc(r.position_title)}</i>` : ""}</td>
-                        <td>${this.esc(r.unit_name || "—")}</td>
-                        <td>${this.esc(r.award_form || "")}</td>
-                        <td>${this.esc(r.achievement || "Hoàn thành xuất sắc nhiệm vụ")}</td>
-                    </tr>`).join("")}
-                </tbody>
+                <tbody>${rows.map((r, i) => makeRowHtml(r, i)).join("")}</tbody>
             </table>`;
+
 
         const html = `
             <table class="no-border" style="margin-bottom:10pt;">
